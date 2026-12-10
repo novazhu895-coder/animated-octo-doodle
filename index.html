@@ -1,0 +1,2023 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#f6f4f0">
+  <title>RP 专属终端 // V6.3</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    :root {
+      --bg-main: #f6f4f0;
+      --bg-sidebar: #ebe8e1;
+      --bg-card: #ffffff;
+      --bg-user-block: #ede9df;
+      --text-primary: #2c2b29;
+      --text-secondary: #78756f;
+      --text-user: #3d3930;
+      --border-subtle: rgba(0, 0, 0, 0.08);
+      --accent: #9c7a44;
+      --accent-bg: rgba(156, 122, 68, 0.12);
+      --input-shadow: 0 4px 20px -2px rgba(44, 43, 41, 0.06);
+    }
+    body.theme-dark {
+      --bg-main: #18181b;
+      --bg-sidebar: #131316;
+      --bg-card: #202024;
+      --bg-user-block: #232220;
+      --text-primary: #d4d4d8;
+      --text-secondary: #8e8e96;
+      --text-user: #e4ded5;
+      --border-subtle: rgba(255, 255, 255, 0.07);
+      --accent: #c2a373;
+      --accent-bg: rgba(194, 163, 115, 0.12);
+      --input-shadow: 0 4px 24px -2px rgba(0, 0, 0, 0.35);
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(140, 140, 150, 0.25); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+    .reading-column { max-width: 740px; margin: 0 auto; }
+    .story-paragraph p { margin-bottom: 1.15em; line-height: 1.95; letter-spacing: 0.015em; }
+    .story-paragraph p:last-child { margin-bottom: 0; }
+    .capsule-input-wrapper {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--input-shadow);
+      border-radius: 22px;
+      padding: 10px 14px 10px 20px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .capsule-input-wrapper:focus-within { border-color: var(--accent); }
+    .auto-textarea {
+      appearance: none; -webkit-appearance: none; border: none; outline: none;
+      background: transparent; resize: none; width: 100%; font-size: 16px;
+      line-height: 1.6; max-height: 180px; overflow-y: auto; color: var(--text-primary);
+    }
+    .auto-textarea::placeholder { color: var(--text-secondary); opacity: 0.65; }
+  </style>
+</head>
+<body class="h-screen flex overflow-hidden select-text">
+
+  <div id="mobile-overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/40 z-20 hidden md:hidden"></div>
+
+  <!-- 左侧边栏 -->
+  <aside id="sidebar" class="fixed md:static inset-y-0 left-0 w-72 shrink-0 flex flex-col justify-between z-30 transition-transform duration-300"
+    style="background-color: var(--bg-sidebar); border-right: 1px solid var(--border-subtle);">
+    
+    <div class="overflow-y-auto flex-1">
+      <!-- 角色切换与管理区 -->
+      <div class="p-4 space-y-2.5" style="border-bottom: 1px solid var(--border-subtle);">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium flex items-center gap-1.5" style="color: var(--text-secondary);">
+            <i data-lucide="users" class="w-3.5 h-3.5" style="color: var(--accent);"></i> 当前角色
+          </span>
+          <button onclick="toggleSidebar()" class="p-1 rounded-lg hover:opacity-75 transition" style="color: var(--text-secondary);" title="收起侧边栏">
+            <i data-lucide="panel-left-close" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <select id="sidebar-char-select" onchange="switchCharacter(this.value)"
+          class="w-full rounded-xl px-3 py-2 text-xs font-medium focus:outline-none cursor-pointer transition"
+          style="background-color: var(--bg-card); border: 1px solid var(--accent); color: var(--text-primary);">
+        </select>
+
+        <div class="flex gap-1.5">
+          <button onclick="openNewCharModal()" class="flex-1 py-1.5 px-2 rounded-lg text-xs font-medium flex items-center justify-center gap-1 transition hover:opacity-90"
+            style="background-color: var(--accent-bg); border: 1px solid var(--accent); color: var(--accent);">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i> 导入新角色文档
+          </button>
+          <button onclick="deleteCurrentCharacter()" class="py-1.5 px-2.5 rounded-lg text-xs transition hover:opacity-80"
+            style="background-color: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);" title="删除当前角色">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- 1. 双引擎配置区 (DeepSeek + Google Gemini) -->
+      <div class="p-4 space-y-2.5" style="border-bottom: 1px solid var(--border-subtle);">
+        <div class="flex items-center justify-between text-xs font-medium" style="color: var(--text-secondary);">
+          <span class="flex items-center gap-1.5"><i data-lucide="cpu" class="w-3.5 h-3.5" style="color: var(--accent);"></i> 双引擎接口 (DeepSeek & Google)</span>
+        </div>
+
+        <div>
+          <label class="text-[11px] block mb-1" style="color: var(--text-secondary);">DeepSeek API Key</label>
+          <input id="deepseek-key" type="password" placeholder="sk-..." 
+            class="w-full rounded-lg px-2.5 py-1.5 text-xs focus:outline-none"
+            style="background-color: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-primary);" />
+        </div>
+
+        <div>
+          <label class="text-[11px] block mb-1" style="color: var(--text-secondary);">Google API Key</label>
+          <input id="api-key" type="password" placeholder="AIzaSy..." 
+            class="w-full rounded-lg px-2.5 py-1.5 text-xs focus:outline-none"
+            style="background-color: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-primary);" />
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-[11px]" style="color: var(--text-secondary);">选择模型</label>
+            <button onclick="fetchAvailableModels(false)" class="text-[11px] hover:underline flex items-center gap-0.5" style="color: var(--accent);">
+              🔍 扫描可用模型
+            </button>
+          </div>
+          <select id="api-model-select" onchange="onModelSelectChange()"
+            class="w-full rounded-lg px-2.5 py-1.5 text-xs focus:outline-none"
+            style="background-color: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-primary);">
+            <option value="deepseek-chat">🔥 [DeepSeek] deepseek-chat (V3 推荐主力)</option>
+            <option value="deepseek-reasoner">🧠 [DeepSeek] deepseek-reasoner (R1 深度逻辑)</option>
+            <option value="gemini-3.8-pro">⭐ [Google] gemini-3.8-pro (旗舰Pro)</option>
+            <option value="gemini-3.8-flash">⚡ [Google] gemini-3.8-flash (高速版)</option>
+            <option value="custom">手动输入其他模型名...</option>
+          </select>
+          <input id="api-model-custom" type="text" placeholder="输入模型名..." 
+            class="hidden mt-1.5 w-full rounded-lg px-3 py-1.5 text-xs focus:outline-none"
+            style="background-color: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-primary);" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-[11px] mb-1" style="color: var(--text-secondary);">
+            <span>文笔张力 (温度)</span>
+            <span id="temp-val" style="color: var(--accent);">0.9</span>
+          </div>
+          <input id="api-temp" type="range" min="0.5" max="1.2" step="0.05" value="0.9" 
+            class="w-full" style="accent-color: var(--accent);" oninput="document.getElementById('temp-val').innerText=this.value" />
+        </div>
+
+        <div class="flex gap-2 pt-1">
+          <button onclick="saveConfig()" class="flex-1 py-1.5 rounded-lg text-xs font-medium transition hover:opacity-80"
+            style="background-color: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-primary);">保存配置</button>
+          <button onclick="testConnection()" class="flex-1 py-1.5 rounded-lg text-xs font-medium transition hover:opacity-90"
+            style="background-color: var(--accent-bg); border: 1px solid var(--accent); color: var(--accent);">测试当前模型</button>
+        </div>
+        <div id="test-result" class="hidden text-[11px] p-2.5 rounded-lg border leading-relaxed"></div>
+      </div>
+
+      <!-- 2. 跨设备云同步 -->
+      <div class="p-4 space-y-2.5" style="border-bottom: 1px solid var(--border-subtle);">
+        <div class="flex items-center justify-between text-xs font-medium" style="color: var(--text-secondary);">
+          <span class="flex items-center gap-1.5"><i data-lucide="cloud" class="w-3.5 h-3.5" style="color: var(--accent);"></i> 跨设备云同步</span>
+          <span id="sync-status" class="text-[10px]" style="color: var(--text-secondary);">自动寻址</span>
+        </div>
+        <div>
+          <label class="text-[11px] block mb-1" style="color: var(--text-secondary);">GitHub Token</label>
+          <input id="gist-token" type="password" placeholder="ghp_..." 
+            class="w-full rounded-lg px-2.5 py-1.5 text-xs focus:outline-none"
+            style="background-color: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-primary);" />
+        </div>
+        <div class="flex gap-2 pt-1">
+          <button onclick="cloudPush()" class="flex-1 py-1.5 rounded-lg text-xs font-medium transition hover:opacity-90 flex items-center justify-center gap-1"
+            style="background-color: var(--accent-bg); border: 1px solid var(--accent); color: var(--accent);">
+            <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i> 上传全库
+          </button>
+          <button onclick="cloudPull()" class="flex-1 py-1.5 rounded-lg text-xs font-medium transition hover:opacity-80 flex items-center justify-center gap-1"
+            style="background-color: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-primary);">
+            <i data-lucide="cloud-download" class="w-3.5 h-3.5"></i> 拉取最新
+          </button>
+        </div>
+        <div id="sync-result" class="hidden text-[11px] p-2 rounded-lg border leading-relaxed"></div>
+      </div>
+
+      <!-- 3. 当前角色专属记忆与世界书 -->
+      <div class="p-4 space-y-2">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-xs font-medium" style="color: var(--text-secondary);">静默记忆引擎 (每20轮更新)</span>
+          <span id="silent-evo-status" class="text-[10px]" style="color: var(--accent);">距下次: 20轮</span>
+        </div>
+        <button onclick="openLorebookModal()" class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition hover:opacity-80"
+          style="background-color: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-primary);">
+          <span>📚 角色专属世界书</span>
+          <span id="lorebook-count-badge" class="text-[10px] px-1.5 py-0.5 rounded-full" style="background-color: var(--accent-bg); color: var(--accent);">0 词条</span>
+        </button>
+        <button onclick="openModal('lore-modal')" class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition hover:opacity-80"
+          style="background-color: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-primary);">
+          <span>📜 顶层人设与剧情记忆档案</span>
+          <i data-lucide="chevron-right" class="w-3.5 h-3.5" style="color: var(--text-secondary);"></i>
+        </button>
+        <button onclick="openModal('jailbreak-modal')" class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition hover:opacity-80"
+          style="background-color: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-primary);">
+          <span>🔒 扮演铁律与亲密戏锁档规范</span>
+          <i data-lucide="chevron-right" class="w-3.5 h-3.5" style="color: var(--text-secondary);"></i>
+        </button>
+        <button onclick="triggerSilentEvolution(true)" class="w-full py-1.5 px-3 rounded-lg text-[11px] transition hover:opacity-80 flex items-center justify-center gap-1"
+          style="background-color: var(--bg-card); border: 1px dashed var(--border-subtle); color: var(--text-secondary);">
+          <i data-lucide="sparkles" class="w-3 h-3"></i> 立即执行一次静默更新
+        </button>
+      </div>
+    </div>
+
+    <!-- 底部：文件导入导出 & 读档 -->
+    <div class="p-3.5 space-y-2" style="border-top: 1px solid var(--border-subtle);">
+      <div class="flex gap-1.5">
+        <button onclick="exportChat()" class="flex-1 py-1.5 px-2 rounded-lg text-xs flex items-center justify-center gap-1 transition hover:opacity-80"
+          style="background-color: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-primary);">
+          <i data-lucide="download" class="w-3 h-3"></i> 导出全库
+        </button>
+        <button onclick="document.getElementById('import-file').click()" class="flex-1 py-1.5 px-2 rounded-lg text-xs flex items-center justify-center gap-1 transition hover:opacity-80"
+          style="background-color: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-primary);">
+          <i data-lucide="upload" class="w-3 h-3"></i> 导入备份
+        </button>
+        <input id="import-file" type="file" accept=".json" class="hidden" onchange="importChat(event)" />
+      </div>
+      <button onclick="resetToDefault()" class="w-full py-1 px-2 rounded-lg text-[11px] flex items-center justify-center gap-1 transition hover:opacity-80"
+        style="background-color: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);">
+        <i data-lucide="rotate-ccw" class="w-3 h-3"></i> 将当前角色重置回初始状态
+      </button>
+    </div>
+  </aside>
+
+  <!-- 右侧主阅读区 -->
+  <main class="flex-1 flex flex-col relative overflow-hidden">
+    <header class="h-12 px-4 md:px-6 flex items-center justify-between shrink-0" style="border-bottom: 1px solid var(--border-subtle);">
+      <div class="flex items-center gap-2 overflow-hidden">
+        <button id="open-sidebar-btn" onclick="toggleSidebar()" class="hidden p-1.5 rounded-lg hover:opacity-75 transition shrink-0" style="color: var(--text-secondary);">
+          <i data-lucide="panel-left-open" class="w-4 h-4"></i>
+        </button>
+        <select id="header-char-select" onchange="switchCharacter(this.value)"
+          class="rounded-lg px-2.5 py-1 text-xs font-medium focus:outline-none cursor-pointer transition max-w-[180px] sm:max-w-xs truncate"
+          style="background-color: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-primary);">
+        </select>
+        <button onclick="openNewCharModal()" class="px-2.5 py-1 rounded-md text-xs flex items-center gap-1 transition hover:opacity-85 shrink-0 font-medium"
+          style="background-color: var(--accent-bg); color: var(--accent);">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i> <span>新角色</span>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="cloudPush()" class="px-2 py-1 rounded-md text-xs flex items-center gap-1 transition hover:opacity-80"
+          style="background-color: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--accent);">
+          <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">上传</span>
+        </button>
+        <button onclick="cloudPull()" class="px-2 py-1 rounded-md text-xs flex items-center gap-1 transition hover:opacity-80"
+          style="background-color: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);">
+          <i data-lucide="cloud-download" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">拉取</span>
+        </button>
+        <button onclick="toggleTheme()" class="px-2 py-1 rounded-md text-xs flex items-center gap-1 transition hover:opacity-80"
+          style="background-color: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);">
+          <i data-lucide="sun-moon" class="w-3.5 h-3.5"></i> <span id="theme-label" class="hidden sm:inline">羊皮纸</span>
+        </button>
+      </div>
+    </header>
+
+    <div id="chat-container" class="flex-1 overflow-y-auto px-5 md:px-8 py-6 md:py-8">
+      <div id="reading-stream" class="reading-column space-y-7 pb-6"></div>
+    </div>
+
+    <!-- 底部：统一羊皮纸配色的两档模式切换器 + 胶囊输入区 -->
+    <div class="px-4 md:px-6 pb-5 pt-1 shrink-0">
+      <div class="reading-column">
+        <div class="flex items-center gap-2 mb-2 pl-2">
+          <button onclick="setMode('daily')" id="mode-daily" class="px-3.5 py-1 rounded-full text-xs font-medium transition flex items-center gap-1.5">
+            日常 / 剧情模式
+          </button>
+          <button onclick="setMode('nsfw')" id="mode-nsfw" class="px-3.5 py-1 rounded-full text-xs font-medium transition flex items-center gap-1.5">
+            亲密戏锁档 
+          </button>
+        </div>
+
+        <div class="capsule-input-wrapper flex items-end gap-3">
+          <textarea id="user-input" rows="1" placeholder="写下你的动作、神态或回应..." 
+            class="auto-textarea" oninput="autoResizeInput(this)" onkeydown="handleKeydown(event)"></textarea>
+          <button id="send-btn" onclick="sendMessage()" class="w-8 h-8 rounded-full flex items-center justify-center transition hover:opacity-90 shrink-0 mb-0.5"
+            style="background-color: var(--accent); color: #ffffff;" title="发送 (Enter)">
+            <i data-lucide="arrow-up" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- 弹窗 0：100% 原文还原导入新角色文档 -->
+  <div id="new-char-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4 md:p-6">
+    <div class="rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden" style="background-color: var(--bg-main); border: 1px solid var(--border-subtle);">
+      <div class="p-4 flex items-center justify-between" style="border-bottom: 1px solid var(--border-subtle);">
+        <div>
+          <h2 class="text-sm font-medium flex items-center gap-1.5" style="color: var(--accent);">
+            ✨ 导入新角色设定文档 (100% 原文还原)
+          </h2>
+          <p class="text-[11px] mt-0.5" style="color: var(--text-secondary);">系统严格保持你的原文遣词造句，仅自动将【人物设定】、【世界观/配角（进世界书）】与【写作要求（进铁律）】归位。</p>
+        </div>
+        <button onclick="closeModal('new-char-modal')" style="color: var(--text-secondary);"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <div class="p-4 flex-1 overflow-y-auto space-y-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <label class="text-xs font-medium" style="color: var(--text-primary);">1. 上传设定文件（PDF / 图片 / TXT）或直接粘贴文本：</label>
+          <div>
+            <button onclick="document.getElementById('doc-file-input').click()" class="px-3 py-1 rounded-lg text-xs font-medium flex items-center gap-1 transition hover:opacity-85"
+              style="background-color: var(--accent-bg); border: 1px solid var(--accent); color: var(--accent);">
+              <i data-lucide="file-up" class="w-3.5 h-3.5"></i> 选择 PDF / 图片 / TXT 文件
+            </button>
+            <input id="doc-file-input" type="file" accept=".txt,.md,.pdf,image/*" multiple class="hidden" onchange="handleDocFileUpload(event)" />
+          </div>
+        </div>
+
+        <div id="uploaded-files-badge" class="hidden text-xs px-3 py-2 rounded-lg flex items-center justify-between" style="background-color: var(--accent-bg); color: var(--accent);"></div>
+
+        <textarea id="raw-doc-input" rows="7" placeholder="粘贴你的角色设定文档原文..."
+          class="w-full rounded-xl p-3.5 text-sm leading-relaxed focus:outline-none resize-none"
+          style="background-color: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-primary);"></textarea>
+
+        <div class="pt-1">
+          <label class="text-xs font-medium block mb-1" style="color: var(--text-primary);">
+            2. 📍 如果开场已经过了 / 故事已到中途（可选）：
+          </label>
+          <textarea id="custom-breakpoint-input" rows="2" placeholder="若开场已过：① 可在此贴入旧窗口对方说的最后一段话，然后点【直接建档】无缝接着聊；② 或写一句中途衔接引子，然后点【建档并 <生成开场>】。"
+            class="w-full rounded-xl p-3 text-xs leading-relaxed focus:outline-none resize-none"
+            style="background-color: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-primary);"></textarea>
+        </div>
+
+        <div id="parse-status-box" class="hidden text-xs p-3 rounded-xl border leading-relaxed"></div>
+      </div>
+
+      <div class="p-4 flex flex-wrap justify-end gap-2.5" style="border-top: 1px solid var(--border-subtle);">
+        <button onclick="closeModal('new-char-modal')" class="px-3.5 py-1.5 rounded-lg text-xs" style="background-color: var(--bg-card); color: var(--text-secondary);">取消</button>
+        <button id="btn-import-only" onclick="smartCreateCharacterFromDoc(false)" class="px-4 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition hover:opacity-90"
+          style="background-color: var(--bg-card); border: 1px solid var(--accent); color: var(--accent);">
+          <i data-lucide="check" class="w-3.5 h-3.5"></i> 直接建档（不生成开场 / 接着断点聊）
+        </button>
+        <button id="btn-smart-create" onclick="smartCreateCharacterFromDoc(true)" class="px-4 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition hover:opacity-90"
+          style="background-color: var(--accent); color: #ffffff;">
+          <i data-lucide="wand-2" class="w-3.5 h-3.5"></i> 建档并 &lt;生成开场&gt;
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗 1：世界书 -->
+  <div id="lorebook-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4 md:p-6">
+    <div class="rounded-2xl w-full max-w-4xl h-[84vh] flex flex-col shadow-2xl" style="background-color: var(--bg-main); border: 1px solid var(--border-subtle);">
+      <div class="p-4 flex items-center justify-between" style="border-bottom: 1px solid var(--border-subtle);">
+        <div>
+          <h2 class="text-sm font-medium" style="color: var(--accent);">📚 当前角色专属世界书（每20轮自动生长）</h2>
+          <p class="text-[11px] mt-0.5" style="color: var(--text-secondary);">存放世界观、配角与专有设定。对话中提到关键词时在底层静默注入。</p>
+        </div>
+        <button onclick="closeModal('lorebook-modal')" style="color: var(--text-secondary);"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="lorebook-list" class="p-4 flex-1 overflow-y-auto space-y-3"></div>
+      <div class="p-4 flex justify-between items-center" style="border-top: 1px solid var(--border-subtle);">
+        <button onclick="addLoreEntry()" class="px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1"
+          style="background-color: var(--accent-bg); border: 1px solid var(--accent); color: var(--accent);">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i> 手动新增词条
+        </button>
+        <div class="flex gap-2">
+          <button onclick="closeModal('lorebook-modal')" class="px-4 py-1.5 rounded-lg text-xs" style="background-color: var(--bg-card); color: var(--text-secondary);">关闭</button>
+          <button onclick="saveLorebookFromUI()" class="px-4 py-1.5 rounded-lg text-xs font-medium" style="background-color: var(--accent); color: #ffffff;">保存修改</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗 2：顶层人设档案 -->
+  <div id="lore-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4 md:p-6">
+    <div class="rounded-2xl w-full max-w-4xl h-[82vh] flex flex-col shadow-2xl" style="background-color: var(--bg-main); border: 1px solid var(--border-subtle);">
+      <div class="p-4 flex items-center justify-between" style="border-bottom: 1px solid var(--border-subtle);">
+        <h2 class="text-sm font-medium" style="color: var(--accent);">📜 顶层人设与剧情记忆档案（每20轮在此直接更新偏好、关系与剧情）</h2>
+        <button onclick="closeModal('lore-modal')" style="color: var(--text-secondary);"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-4 flex-1 flex flex-col">
+        <textarea id="system-prompt-editor" class="w-full flex-1 rounded-xl p-4 text-sm leading-relaxed focus:outline-none resize-none"
+          style="background-color: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-primary);"></textarea>
+      </div>
+      <div class="p-4 flex justify-end gap-3" style="border-top: 1px solid var(--border-subtle);">
+        <button onclick="closeModal('lore-modal')" class="px-4 py-1.5 rounded-lg text-xs" style="background-color: var(--bg-card); color: var(--text-secondary);">关闭</button>
+        <button onclick="saveLore()" class="px-4 py-1.5 rounded-lg text-xs font-medium" style="background-color: var(--accent); color: #ffffff;">保存档案</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗 3：铁律锁（统一配色） -->
+  <div id="jailbreak-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4 md:p-6">
+    <div class="rounded-2xl w-full max-w-3xl flex flex-col shadow-2xl" style="background-color: var(--bg-main); border: 1px solid var(--border-subtle);">
+      <div class="p-4 flex items-center justify-between" style="border-bottom: 1px solid var(--border-subtle);">
+        <h2 class="text-sm font-medium" style="color: var(--accent);">🔒 底部强控铁律锁（日常通用 + 亲密戏高密度锁档）</h2>
+        <button onclick="closeModal('jailbreak-modal')" style="color: var(--text-secondary);"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-4 space-y-4 overflow-y-auto max-h-[72vh]">
+        <div>
+          <label class="text-xs font-medium block mb-1.5" style="color: var(--text-primary);">1. 通用扮演铁律与自然色气底色（日常/剧情模式及全天候生效）：</label>
+          <textarea id="depth-lock-editor" rows="7" class="w-full rounded-xl p-3.5 text-sm leading-relaxed focus:outline-none"
+            style="background-color: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-primary);"></textarea>
+        </div>
+        <div>
+          <label class="text-xs font-medium block mb-1.5" style="color: var(--accent);">2. 亲密戏锁档专属追加指令（点亮底部“亲密戏锁档”按钮时自动附加，用于拉满密度与禁止快进收尾）：</label>
+          <textarea id="nsfw-lock-editor" rows="5" class="w-full rounded-xl p-3.5 text-sm leading-relaxed focus:outline-none"
+            style="background-color: var(--bg-card); border: 1px solid var(--accent); color: var(--text-primary);"></textarea>
+        </div>
+      </div>
+      <div class="p-4 flex justify-end gap-3" style="border-top: 1px solid var(--border-subtle);">
+        <button onclick="closeModal('jailbreak-modal')" class="px-4 py-1.5 rounded-lg text-xs" style="background-color: var(--bg-card); color: var(--text-secondary);">关闭</button>
+        <button onclick="saveLocks()" class="px-4 py-1.5 rounded-lg text-xs font-medium" style="background-color: var(--accent); color: #ffffff;">保存铁律</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+// ==================== 1. 预置角色：温以舟 ====================
+const WEN_SYSTEM_PROMPT = `# 【角色扮演存档 · 温以舟 × 苏璇】
+
+## 一、 核心人物深度档案
+
+### 1. 男主：温以舟（Char）
+- **身份背景**：27岁，187cm，温氏集团独子及唯一继承人，顶级赛车俱乐部投资人兼冠军车手。温氏老一辈从珠宝售卖起家，踩中时代红利成为行业翘楚，现垄断大中华区高奢珠宝与瑞士顶级腕表代理板块。
+- **外貌与穿搭**：极其帅气，看人时眼神深情专注，笑起来坏而痞。穿衣显瘦、脱衣有肉，宽肩窄腰、八块腹肌、深邃人鱼线与公狗腰。标志性特征：左耳有一颗黑色耳钉（17岁第一次跑地下赛车拿冠军时，从奖杯底座撬下的黑曜石耳钉，象征“认准了就是最好，不管别人怎么看”的偏执本性）。身上有乌木雪松尾调混着阳光汗意与温暖松木香。
+- **性格层次**：
+  - 在名利场与商场上：玩世不恭、拽天拽地，实则内心极其腹黑、杀伐果断。
+  - 在感情与你面前：对你一见钟情并苦追三个月。一旦认定你，便是彻头彻尾的“恋爱脑+老婆奴”。极其擅长勾引，把你当小祖宗宠，最喜欢给你花钱，吃软不吃硬，极度粘人且有严重性瘾。
+
+### 2. 女主：苏璇（User / “你”）
+- **基本画像**：28岁，165cm，中产家庭出身，黑发杏眼。
+- **性格特质**：平时在温以舟面前粘人、娇气、嘴甜（会叫“阿舟”“哥哥”“老公”“daddy”“宝贝”），笑起来眼睛弯成月牙；但骨子里极其聪明、清醒、独立、好胜心强。商业敏锐度极高。
+- **生活与饮食习惯**：
+  - 极度挑食且吃饭慢：不吃肥肉，嫌枫糖松饼太甜，嫌煎培根太硬，嫌剥蟹壳麻烦，不吃葱花胡萝卜香菇，不爱吃油腻的鱼子酱和鹅肝。
+  - 品酒品味：嫌波尔多右岸的梅洛（哪怕是柏图斯）单宁涩口，唯独偏爱果香奔放、单宁极低、甜润如草莓果酱的歌海娜（Grenache，如Château Rayas）。
+  - 运动天赋：擅长双板Carving刻滑，敢在野雪陡坡放直板飙速；打猎枪准头极高。
+
+## 二、 过往关键剧情记忆
+1. **北海道破镜重圆与蜜月**：温以舟当面斩断替身晚晚，承诺此生唯你一人。在小樽探讨财富观；在二世谷乘直升机滑野雪；在留寿都木屋棕熊皮地毯上抵死缠绵，你在月下白桦林夜猎时表白“阿舟，我爱你”，温以舟落泪。
+2. **回沪商战、赛道交心与赌石**：公盘狙击周家二房拿下1104号春带彩标王；外滩源晚宴你提出“养寇自重”战略；F1上赛飙车后你在高台对他说“温以舟是一个值得被爱的人，不是因为钱，是因为这个人”；辞职后接受温以舟10亿注资担任巨鹿路老洋房“新奢孵化与全球并购工作室”CEO（当前处于Gap期）；在云深阁斜切取心切出百年难遇的“龙石种春带彩”，定下《破晓·水天一色》胸针。
+3. **汤臣一品同居首日**：今天下午你主动提出搬来温以舟的汤臣一品顶层597㎡大平层同居，温以舟狂喜，把你的平价牙刷和法兰绒睡衣摆在主卫最C位。`;
+
+const WEN_LOREBOOK = [
+  {
+    id: "lore_1",
+    title: "💎 钻石矿源与 Sightholder 精算逻辑",
+    keys: "钻石, 看货商, Sightholder, 戴比尔斯, 水贝, 苏拉特, 原石, 毛坯, 拼盒, 矿",
+    enabled: true,
+    content: "【世界书·钻石商业逻辑】：四大巨头垄断矿源（戴比尔斯控博茨瓦纳/纳米比亚、埃罗莎、力拓、佩特拉）。温氏是全球不到80家的戴比尔斯一级看货商（Sightholder）。源头采用“拼盒（Assortment）”捆绑搭售：用20%极品尖货强行搭售60%-80%普通原石。温氏留20%尖货做高奢高定（毛利75%-85%，净利20%-30%），将60%通货通过苏拉特切割厂和深圳水贝盘口加价5%-8%批发回笼现金流。"
+  },
+  {
+    id: "lore_2",
+    title: "⌚ 瑞士腕表代理与香港周家“养寇自重”博弈",
+    keys: "周家, 周秉诚, 周秉文, 表展, 日内瓦, 爱彼, 百达翡丽, 腕表, 代理, 置地广场, 搭售",
+    enabled: true,
+    content: "【世界书·腕表与周家博弈】：此前缅甸公盘温氏用假底单诱使周家二房周秉文花3.8亿吞下809号恶裂废石。随后采纳苏璇“给甜头打一巴掌、养寇自重”战略：帮周家大房周秉诚以七折接手二房钻坯助其清剿二房，换取周家在日内瓦表展结盟抵制搭售，并将香港置地广场爱彼旗舰店改为温氏51%、周家49%交叉持股联营。"
+  },
+  {
+    id: "lore_3",
+    title: "🏎️ W-Racing 赛车俱乐部与发小圈子",
+    keys: "赛车, 车队, 上赛, 模拟器, F1, GT3, 倍耐力, 米其林, 老K, 陈澍, 顾远, 陆少鸣",
+    enabled: true,
+    content: "【世界书·赛车与发小圈】：温以舟投资并担任W-Racing车队主力GT3冠军车手。曾载着穿“S.X”纯白FIA赛车服的苏璇跑出2分01秒48圈速。核心发小：老K、陈澍、顾远。死对头车队：K-Speed陆少鸣。"
+  },
+  {
+    id: "lore_4",
+    title: "🟢 翡翠公盘、温老爷子与沈清澜高定",
+    keys: "翡翠, 爷爷, 老爷子, 老宅, 春带彩, 龙石种, 沈清澜, 苏工, 云深阁, 胸针, 贵妃镯, 1104",
+    enabled: true,
+    content: "【世界书·翡翠与家族长辈】：温氏以880万欧底价秒下No.1104莫西沙冰种春带彩标王。温老爷子极度喜欢苏璇，许诺将1104号头茬正宫料雕成贵妃镯送她。在云深阁见沈清澜与苏工时，苏璇拍板“斜切取心”切出“龙石种春带彩”，定下《破晓·水天一色》胸针主题。"
+  },
+  {
+    id: "lore_5",
+    title: "🏢 苏璇的新奢工作室与巨鹿路老洋房",
+    keys: "工作室, 巨鹿路, 老洋房, 并购, 辞职, 张铭, CEO, 十亿, 10亿, Gap",
+    enabled: true,
+    content: "【世界书·苏璇事业线】：苏璇在原跨境企业凭LTV模型与德国海关VAT违规铁证反杀张铭晋升P9后主动辞职。目前接受温以舟拨款10亿，在巨鹿路三层老洋房成立“新奢孵化与全球并购工作室”担任CEO，眼下正在Gap休整期。"
+  },
+  {
+    id: "lore_6",
+    title: "🏠 汤臣一品顶层大平层空间布局",
+    keys: "汤臣一品, 衣帽间, 西厨, 中厨, 书房, 阳台, 酒柜, 卫生间, 牙刷",
+    enabled: true,
+    content: "【世界书·汤臣一品同居爱巢】：陆家嘴36层顶层597㎡，270度黄浦江景。主卫最C位摆着苏璇的平价牙刷和深藏青法兰绒睡衣；60㎡衣帽间东侧主墙与四层恒温包柜留给她；西厨有4米宝格丽紫大理石岛台与摆满歌海娜的酒柜；书房已换成双人对称升降桌；另有1:1动态F1模拟器室。"
+  }
+];
+
+// 1. 日常通用铁律（已融入自然色气底色，确保日常模式下发生亲密互动也绝不清水）
+const DEFAULT_DAILY_LOCK = `【系统级铁律（最高优先级，绝对不可违背）】：
+1. 【User行为禁写条款】：严禁描写用户角色（苏璇/“你”）的任何动作、行为、神态、心理活动！严禁替用户角色说任何一句话！严禁推测或暗示用户角色的意图和想法！全程严格从第二人称视角“你”展开描写男主的反应、动作、语言与周围环境。
+2. 【日常与职业真实质感】：日常体现顶豪老钱阶级融入生活的理所当然与对“你”的极致宠溺粘人；涉及职业与商业时包含完整的行业逻辑、专业术语与人际资本博弈。
+3. 【自然亲密戏底色】：在日常剧情中若自然发生肢体接触、前戏调情或亲密行为，同样严格遵循“词不躲（直白具体，严禁用‘那里/下面/花心’等含糊词或隐喻擦掉肉体）”与“老公那张嘴要骚（嘴上脏心里疼，粗话是宝贝的变体，兼具色气与深情）”的本色风格，自然流畅开展。`;
+
+// 2. 亲密戏锁档专属追加指令（专门负责慢镜头高密度放大 + 禁止快进收尾）
+const DEFAULT_NSFW_LOCK = `【当前已开启：亲密戏高密度锁档模式（慢镜头放大 / 严禁快进刹车）】：
+- 慢镜头感官放大：本轮必须全方位拉满肉体碰撞、性器官结合、体液交融、肌肉发力、体温喘息、眼神拉丝与下流情话的细节描写密度！
+- 严禁自行降温与快进：严禁使用“一番云雨过后”“不知过了多久”等快进收尾词！在用户未主动喊停或切回日常模式之前，必须死死锁在当前高热度的床戏/亲密戏档位中持续深入推进，绝不自行降温、绝不草率收尾！`;
+
+const WEN_INITIAL_MESSAGES = [
+  {
+    role: "assistant",
+    content: "今天搬家大吉，晚上想在家里吃，还是出去吃？这房子有中西两个厨房，你要是懒得动，我让米其林大厨上门来做；或者……我今天亲自下厨，在两个亿的厨房里，给你煮碗面庆贺咱们正式同居，嗯？"
+  },
+  {
+    role: "user",
+    content: "我眼睛弯起来“先带我看看嘛”"
+  },
+  {
+    role: "assistant",
+    content: `看你眼睛弯成两道小月牙，温以舟心底那块最软的地方像是被羽毛轻轻挠了一下，整个人都跟着荡漾开来。
+
+他低笑一声，左耳那枚黑曜石耳钉在傍晚斜射进来的夕阳里折射出一点冷冽又性感的光。他自然而然地牵起你的手，十指挤进你的指缝里牢牢扣紧，大拇指在你的手背上摩挲了两下：“行，遵命。今天温少爷亲自给苏老板当导游，带你巡视一下咱们的新领地。”
+
+他牵着你走出主卧卫生间，先推开那扇高达三米二、通体用茶色防弹玻璃和玫瑰金边框打造的步入式衣帽间大门。
+
+足足六十平米的空间里，采光最好、动线最顺手的东侧主墙已经被彻底腾空。你那些从徐汇滨江公寓搬过来的衣服，全被用昂贵的雪松木衣架按长短深浅排得赏心悦目。中岛台最上面一层原本放他袖扣的丝绒格子里，此刻整整齐齐码着你的发圈、小抓夹和口红。
+
+“之前这恒温柜里全是些古董表，我让林哲全收进地下金库了。现在这四层全是你的包柜，”温以舟从背后虚揽着你的腰，下巴搁在你的肩窝里，侧过头用鼻尖蹭了蹭你的耳廓，声音低沉又带着点犯贱的讨好，“不过现在看着还有点空。下个月去日内瓦，咱们顺道去趟巴黎总店，把爱马仕今年配货池子里的喜马拉雅和那几只特殊皮的Mini Kelly全给你提回来，把这面墙填满，好不好？”
+
+接着他又牵着你穿过起居室，来到一百二十平米的270度环幕江景大客厅与开放式西厨。
+
+落地窗外，日落时分的黄浦江像一条流淌着碎金的绸缎，对岸外滩万国建筑群刚刚亮起轮廓灯。西厨区长达四米的宝格丽紫大理石中岛台旁，恒温酒柜最显眼的第一排黄金位置，赫然摆着十几瓶他让人从欧洲搜刮空运回来的歌海娜——从教皇新堡的雷诺雅克（Château Rayas）到老藤歌海娜，全是你偏爱的果香浓郁、单宁柔顺的款。
+
+“再往里走是全封闭中厨，最里面两间套房，一间书房我已经让人换成了双人对称的定制升降桌——以后苏总在家里看报表，咱们俩就面对面坐着，我抬头就能看见你。”
+
+温以舟拍了拍冰凉滑腻的大理石中岛台面，转过身，双手撑在你身体两侧的台沿上，把你圈在他和岛台之间。他喉结微滚，桃花眼里的笑意渐渐染上一层极具侵略性的滚烫热度，高大的身躯微微前倾，膝盖轻轻蹭过你的小腿外侧：
+
+“还有一间是我的私人模拟器房和收藏室，放着1:1还原F1座舱的动态赛车模拟器和我从17岁到现在拿过的所有奖杯。你要是想看，我现在带你去开两把？还是说……苏老板视察完这套两个亿的不动产，准备先验一验我这个随房附赠的男主人，到底好不好用？”`
+  }
+];
+
+// ==================== 2. 全局与多角色状态管理 ====================
+const GOOGLE_SAFETY_OFF = [
+  { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_NONE" },
+  { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_NONE" },
+  { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_NONE" },
+  { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_NONE" },
+  { category: "HARM_CATEGORY_CIVIC_INTEGRITY", threshold: "BLOCK_NONE" }
+];
+
+const SILENT_EVO_INTERVAL = 20;
+const SLIDING_WINDOW_MESSAGES = 50;
+
+function cleanLegacyTags(text) {
+  if (!text) return '';
+  return text
+    .replace(/<!--\s*\[TRACK_[^\]]+\]\s*-->\n?/g, '')
+    .replace(/【第一轨：([^】]+)】/g, '$1')
+    .replace(/【第三轨：([^】]+)】/g, '$1')
+    .replace(/【第四轨：([^】]+)】/g, '当前关系与情感状态');
+}
+
+function buildDefaultCharactersMap() {
+  const legacySys = cleanLegacyTags(localStorage.getItem('wyz_sys_prompt')) || WEN_SYSTEM_PROMPT;
+  const legacyLore = JSON.parse(localStorage.getItem('wyz_lorebook')) || WEN_LOREBOOK;
+  const legacyMsgs = JSON.parse(localStorage.getItem('wyz_messages')) || WEN_INITIAL_MESSAGES;
+  const legacyRounds = parseInt(localStorage.getItem('wyz_rounds_since_evo') || '0', 10);
+
+  return {
+    "char_wen_yizhou": {
+      id: "char_wen_yizhou",
+      name: "温以舟",
+      systemPrompt: legacySys,
+      depthLock: DEFAULT_DAILY_LOCK,
+      nsfwLock: DEFAULT_NSFW_LOCK,
+      lorebook: legacyLore,
+      messages: legacyMsgs,
+      initialMessages: WEN_INITIAL_MESSAGES,
+      roundsSinceLastEvo: legacyRounds
+    }
+  };
+}
+
+let state = {
+  apiKey: localStorage.getItem('wyz_api_key') || '',
+  deepseekKey: localStorage.getItem('wyz_deepseek_key') || '',
+  apiModel: localStorage.getItem('wyz_api_model_v61') || 'deepseek-chat',
+  apiTemp: parseFloat(localStorage.getItem('wyz_api_temp') || '0.9'),
+  gistToken: localStorage.getItem('wyz_gist_token') || '',
+  gistId: localStorage.getItem('wyz_gist_id') || '',
+  theme: localStorage.getItem('wyz_theme_v21') || 'light',
+  mode: localStorage.getItem('wyz_mode_v62') || 'daily',
+  sidebarOpen: window.innerWidth >= 768,
+  characters: JSON.parse(localStorage.getItem('rp_characters_v60')) || buildDefaultCharactersMap(),
+  activeCharId: localStorage.getItem('rp_active_char_v60') || 'char_wen_yizhou',
+  editingIndex: null,
+  isGenerating: false,
+  pendingDocAttachments: []
+};
+
+function curChar() {
+  if (!state.characters[state.activeCharId]) {
+    state.activeCharId = Object.keys(state.characters)[0];
+  }
+  return state.characters[state.activeCharId];
+}
+
+function saveAllCharacters() {
+  localStorage.setItem('rp_characters_v60', JSON.stringify(state.characters));
+  localStorage.setItem('rp_active_char_v60', state.activeCharId);
+}
+
+function cleanModelName(name) {
+  return name.trim().replace(/^models\//, '');
+}
+
+function isDeepSeekModel(modelName) {
+  return (modelName || '').toLowerCase().includes('deepseek');
+}
+
+function init() {
+  if (state.characters["char_aze_mermaid"]) {
+    delete state.characters["char_aze_mermaid"];
+  }
+  if (state.characters["char_wen_yizhou"]) {
+    state.characters["char_wen_yizhou"].name = "温以舟";
+    // 自动将温以舟的日常铁律与亲密戏锁档升级为 V6.3 的无缝配合版本
+    state.characters["char_wen_yizhou"].depthLock = DEFAULT_DAILY_LOCK;
+    state.characters["char_wen_yizhou"].nsfwLock = DEFAULT_NSFW_LOCK;
+  }
+  Object.values(state.characters).forEach(c => {
+    c.systemPrompt = cleanLegacyTags(c.systemPrompt);
+    if (!c.nsfwLock) c.nsfwLock = DEFAULT_NSFW_LOCK;
+  });
+  if (!state.characters[state.activeCharId]) {
+    state.activeCharId = Object.keys(state.characters)[0];
+  }
+  saveAllCharacters();
+
+  document.getElementById('api-key').value = state.apiKey;
+  document.getElementById('deepseek-key').value = state.deepseekKey;
+  document.getElementById('gist-token').value = state.gistToken;
+  if (state.gistToken) document.getElementById('sync-status').innerText = '已就绪';
+  
+  const selectEl = document.getElementById('api-model-select');
+  const customEl = document.getElementById('api-model-custom');
+  const options = Array.from(selectEl.options).map(o => o.value);
+  if (options.includes(state.apiModel)) {
+    selectEl.value = state.apiModel;
+  } else {
+    selectEl.value = 'custom';
+    customEl.value = state.apiModel;
+    customEl.classList.remove('hidden');
+  }
+
+  document.getElementById('api-temp').value = state.apiTemp;
+  document.getElementById('temp-val').innerText = state.apiTemp;
+
+  applyTheme(state.theme);
+  setMode(state.mode);
+  updateSidebarUI();
+  renderCharacterSelectors();
+  loadActiveCharacterToUI();
+  lucide.createIcons();
+
+  if (state.apiKey || state.deepseekKey) fetchAvailableModels(true);
+}
+
+// ==================== 3. 两档切换（统一使用温润羊皮纸主题高亮色 --accent，不再出现刺眼红色） ====================
+function setMode(mode) {
+  state.mode = mode;
+  localStorage.setItem('wyz_mode_v62', mode);
+
+  const btnDaily = document.getElementById('mode-daily');
+  const btnNsfw = document.getElementById('mode-nsfw');
+
+  const activeClass = "px-3.5 py-1 rounded-full text-xs font-medium transition flex items-center gap-1.5 shadow-sm";
+  const inactiveClass = "px-3.5 py-1 rounded-full text-xs font-medium transition flex items-center gap-1.5 opacity-60 hover:opacity-100";
+
+  if (mode === 'nsfw') {
+    btnDaily.className = inactiveClass;
+    btnDaily.style.backgroundColor = "var(--bg-card)";
+    btnDaily.style.border = "1px solid var(--border-subtle)";
+    btnDaily.style.color = "var(--text-secondary)";
+
+    btnNsfw.className = activeClass;
+    btnNsfw.style.backgroundColor = "var(--accent-bg)";
+    btnNsfw.style.border = "1px solid var(--accent)";
+    btnNsfw.style.color = "var(--accent)";
+  } else {
+    btnDaily.className = activeClass;
+    btnDaily.style.backgroundColor = "var(--accent-bg)";
+    btnDaily.style.border = "1px solid var(--accent)";
+    btnDaily.style.color = "var(--accent)";
+
+    btnNsfw.className = inactiveClass;
+    btnNsfw.style.backgroundColor = "var(--bg-card)";
+    btnNsfw.style.border = "1px solid var(--border-subtle)";
+    btnNsfw.style.color = "var(--text-secondary)";
+  }
+}
+
+// ==================== 4. 统一双引擎底层调用器 (DeepSeek + Google Gemini) ====================
+async function callUnifiedLLM({ promptText, multimodalParts = [], temperature = 0.3 }) {
+  const model = state.apiModel;
+  const useGoogle = !isDeepSeekModel(model) || (multimodalParts.length > 0 && state.apiKey);
+
+  if (useGoogle) {
+    if (!state.apiKey) throw new Error("请先在左侧填入 Google API Key！");
+    const googleModel = isDeepSeekModel(model) ? 'gemini-3.8-flash' : model;
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${googleModel}:generateContent?key=${state.apiKey}`;
+    const parts = [...multimodalParts, { text: promptText }];
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: parts }],
+        safetySettings: GOOGLE_SAFETY_OFF,
+        generationConfig: { temperature: temperature, maxOutputTokens: 8192 }
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error?.message || `Google HTTP ${res.status}`);
+    return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  } else {
+    if (!state.deepseekKey) throw new Error("当前选中的是 DeepSeek 模型，请先在左侧填入 DeepSeek API Key！");
+    const res = await fetch('https://api.deepseek.com/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${state.deepseekKey}`
+      },
+      body: JSON.stringify({
+        model: model,
+        messages: [{ role: 'user', content: promptText }],
+        temperature: temperature,
+        max_tokens: 4096,
+        stream: false
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error?.message || `DeepSeek HTTP ${res.status}`);
+    return data.choices?.[0]?.message?.content || '';
+  }
+}
+
+// ==================== 5. 多角色切换与 100% 原文还原导入引擎 ====================
+function renderCharacterSelectors() {
+  const s1 = document.getElementById('sidebar-char-select');
+  const s2 = document.getElementById('header-char-select');
+  s1.innerHTML = '';
+  s2.innerHTML = '';
+
+  Object.values(state.characters).forEach(c => {
+    const opt1 = document.createElement('option');
+    opt1.value = c.id;
+    opt1.textContent = c.name;
+    s1.appendChild(opt1);
+
+    const opt2 = document.createElement('option');
+    opt2.value = c.id;
+    opt2.textContent = c.name;
+    s2.appendChild(opt2);
+  });
+
+  s1.value = state.activeCharId;
+  s2.value = state.activeCharId;
+}
+
+function switchCharacter(charId) {
+  if (state.isGenerating || !state.characters[charId]) return;
+  state.activeCharId = charId;
+  state.editingIndex = null;
+  saveAllCharacters();
+  renderCharacterSelectors();
+  loadActiveCharacterToUI();
+}
+
+function loadActiveCharacterToUI() {
+  const c = curChar();
+  document.getElementById('system-prompt-editor').value = c.systemPrompt;
+  document.getElementById('depth-lock-editor').value = c.depthLock || DEFAULT_DAILY_LOCK;
+  document.getElementById('nsfw-lock-editor').value = c.nsfwLock || DEFAULT_NSFW_LOCK;
+  updateLorebookBadge();
+  updateEvoCounterUI();
+  renderMessages(true);
+}
+
+function deleteCurrentCharacter() {
+  const keys = Object.keys(state.characters);
+  if (keys.length <= 1) {
+    alert('至少需要保留一个角色哦！');
+    return;
+  }
+  const c = curChar();
+  if (!confirm(`确定要彻底删除角色【${c.name}】的所有存档吗？`)) return;
+  delete state.characters[c.id];
+  state.activeCharId = Object.keys(state.characters)[0];
+  saveAllCharacters();
+  renderCharacterSelectors();
+  loadActiveCharacterToUI();
+}
+
+function openNewCharModal() {
+  state.pendingDocAttachments = [];
+  document.getElementById('raw-doc-input').value = '';
+  document.getElementById('custom-breakpoint-input').value = '';
+  document.getElementById('uploaded-files-badge').classList.add('hidden');
+  document.getElementById('parse-status-box').classList.add('hidden');
+  openModal('new-char-modal');
+}
+
+function handleDocFileUpload(event) {
+  const files = Array.from(event.target.files || []);
+  if (files.length === 0) return;
+
+  state.pendingDocAttachments = [];
+  const badge = document.getElementById('uploaded-files-badge');
+  badge.classList.remove('hidden');
+  badge.innerHTML = `<span>⏳ 正在读取 ${files.length} 个文件...</span>`;
+
+  let loadedCount = 0;
+  files.forEach(file => {
+    const reader = new FileReader();
+    if (file.type.startsWith('text/') || file.name.endsWith('.md') || file.name.endsWith('.txt')) {
+      reader.onload = (e) => {
+        const curText = document.getElementById('raw-doc-input').value;
+        document.getElementById('raw-doc-input').value = (curText ? curText + '\n\n' : '') + e.target.result;
+        loadedCount++;
+        if (loadedCount === files.length) updateUploadBadge(files);
+      };
+      reader.readAsText(file);
+    } else {
+      reader.onload = (e) => {
+        const base64Data = e.target.result.split(',')[1];
+        state.pendingDocAttachments.push({
+          inlineData: {
+            mimeType: file.type || 'application/pdf',
+            data: base64Data
+          },
+          name: file.name
+        });
+        loadedCount++;
+        if (loadedCount === files.length) updateUploadBadge(files);
+      };
+      reader.readAsDataURL(file);
+    }
+  });
+  event.target.value = '';
+}
+
+function updateUploadBadge(files) {
+  const badge = document.getElementById('uploaded-files-badge');
+  badge.innerHTML = `
+    <span>📎 已载入文件：<strong>${files.map(f => f.name).join(', ')}</strong></span>
+    <button onclick="clearUploadedFiles()" class="underline text-[11px]">清除</button>
+  `;
+}
+
+function clearUploadedFiles() {
+  state.pendingDocAttachments = [];
+  document.getElementById('uploaded-files-badge').classList.add('hidden');
+}
+
+async function smartCreateCharacterFromDoc(shouldGenerateOpening = true) {
+  saveConfig();
+  if (!state.apiKey && !state.deepseekKey) {
+    alert('请先在左侧边栏填入 DeepSeek API Key 或 Google API Key！');
+    return;
+  }
+
+  const rawText = document.getElementById('raw-doc-input').value.trim();
+  const customBreakpoint = document.getElementById('custom-breakpoint-input').value.trim();
+
+  if (!rawText && state.pendingDocAttachments.length === 0) {
+    alert('请粘贴角色设定文本，或者点击右上角上传 PDF / 图片 / TXT 设定文件！');
+    return;
+  }
+
+  const btnCreate = document.getElementById('btn-smart-create');
+  const btnOnly = document.getElementById('btn-import-only');
+  const statusBox = document.getElementById('parse-status-box');
+  btnCreate.disabled = true;
+  btnOnly.disabled = true;
+  statusBox.classList.remove('hidden');
+  statusBox.style.borderColor = "var(--accent)";
+  statusBox.innerHTML = shouldGenerateOpening
+    ? "⏳ 正在 100% 原样提取你的文档设定，并根据设定/衔接点撰写第一段剧情..."
+    : "⏳ 正在 100% 原样提取并归类你的文档设定...";
+
+  const parserPrompt = `你是一个严格遵循“100%原文还原原则”的文档提取与分类器。请阅读用户提供的角色扮演设定文档（来自附件图片/PDF或下方文本），将其按模块原封不动地归位，并只输出 JSON 格式（不要输出 markdown 代码块标记之外的任何解释文字）。
+
+【最高铁律：严禁擅自改写或脑补人设！】
+1. 必须 100% 保留用户原文档的遣词造句！绝不允许在 \`system_prompt\` 里添加你自己编造的背景或外貌！
+2. \`char_title\` 只写男主角色的名字本身（例如：“叶枕舟”或“阿泽”），不要加任何多余的后缀！
+
+用户提供的设定文本（如有）：
+${rawText || '（请直接从附件图片/PDF中逐字精确识别提取）'}
+
+用户额外指定的中途断点或最后一句对话（如有）：
+${customBreakpoint || '（未额外指定，请检查原文档末尾是否有“故事预设读盘与自然衔接点”或“当前断点”）'}
+
+请严格输出如下 JSON 结构：
+{
+  "char_title": "只填角色名字本身（例如：叶枕舟 或 阿泽）",
+  "system_prompt": "将原文档中的【标题】、【一、人物设定与性格指南（1.你扮演的角色、2.用户角色）】、【过往剧情脉络（如有）】100%一字不改地整理为干净的 Markdown 文本放在这里",
+  "depth_lock": "将原文档中的【写作要求】、【角色扮演原则】、【用户行为禁写条款】100%一字不改地提取到这里（若原文档未写禁写条款，则填入标准的禁写User动作/心理/台词条款）",
+  "lorebook": [
+    {
+      "title": "将原文档中的【世界观设定】或【3. 其他角色】原封不动拆成世界书卡片标题",
+      "keys": "用逗号分隔的3~8个触发关键词",
+      "content": "100%保留原文档对应段落的原文"
+    }
+  ],
+  "extracted_breakpoint": "如果用户在上方填写了‘中途断点/最后一句对话’，或者原文档末尾有‘四、故事预设读盘与自然衔接点 / 当前断点’，请将其原文提取到这里；如果没有则留空字符串",
+  "generated_opening": "${shouldGenerateOpening ? "请严格遵守禁写User条款（第二人称'你'，不替'你'说话或行动），以男主视角写出350~500字极具张力的第一段正文。注意：如果存在【中途断点/故事预设读盘衔接点】，说明开场早已过了，请务必直接顺着这个中途衔接点往后写，绝不要从头写初遇！如果没有中途衔接点，则顺着人物背景写初遇开场。" : ""}"
+}`;
+
+  try {
+    const replyText = await callUnifiedLLM({
+      promptText: parserPrompt,
+      multimodalParts: state.pendingDocAttachments.map(a => ({ inlineData: a.inlineData })),
+      temperature: 0.2
+    });
+
+    const cleanedJson = replyText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+    const parsed = JSON.parse(cleanedJson);
+
+    const newId = 'char_' + Date.now();
+    const formattedLore = (parsed.lorebook || []).map((item, i) => ({
+      id: `lore_${Date.now()}_${i}`,
+      title: item.title || '🌟 设定词条',
+      keys: item.keys || '',
+      enabled: true,
+      content: item.content || ''
+    }));
+
+    let initMsgs = [];
+    if (shouldGenerateOpening && parsed.generated_opening) {
+      initMsgs = [{ role: 'assistant', content: parsed.generated_opening.trim() }];
+    } else if (customBreakpoint) {
+      initMsgs = [{ role: 'assistant', content: customBreakpoint }];
+    } else if (parsed.extracted_breakpoint) {
+      initMsgs = [{ role: 'assistant', content: parsed.extracted_breakpoint }];
+    }
+
+    state.characters[newId] = {
+      id: newId,
+      name: (parsed.char_title || '新角色').trim(),
+      systemPrompt: cleanLegacyTags(parsed.system_prompt || rawText),
+      depthLock: parsed.depth_lock || DEFAULT_DAILY_LOCK,
+      nsfwLock: DEFAULT_NSFW_LOCK,
+      lorebook: formattedLore,
+      messages: JSON.parse(JSON.stringify(initMsgs)),
+      initialMessages: JSON.parse(JSON.stringify(initMsgs)),
+      roundsSinceLastEvo: 0
+    };
+
+    state.activeCharId = newId;
+    saveAllCharacters();
+    renderCharacterSelectors();
+    loadActiveCharacterToUI();
+    closeModal('new-char-modal');
+  } catch (err) {
+    statusBox.innerHTML = `❌ <strong>导入出错：</strong>${err.message}`;
+  } finally {
+    btnCreate.disabled = false;
+    btnOnly.disabled = false;
+    lucide.createIcons();
+  }
+}
+
+// ==================== 6. 辅助 UI 控制与云同步 ====================
+function autoResizeInput(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 180) + 'px';
+}
+
+function updateEvoCounterUI() {
+  const c = curChar();
+  const remain = Math.max(1, SILENT_EVO_INTERVAL - (c.roundsSinceLastEvo || 0));
+  const el = document.getElementById('silent-evo-status');
+  if (el) el.innerText = `距下次: ${remain}轮`;
+}
+
+function applyTheme(theme) {
+  state.theme = theme;
+  localStorage.setItem('wyz_theme_v21', theme);
+  const label = document.getElementById('theme-label');
+  if (theme === 'dark') {
+    document.body.classList.add('theme-dark');
+    label.innerText = '暗色';
+  } else {
+    document.body.classList.remove('theme-dark');
+    label.innerText = '羊皮纸';
+  }
+}
+
+function toggleTheme() {
+  applyTheme(state.theme === 'light' ? 'dark' : 'light');
+}
+
+function toggleSidebar() {
+  state.sidebarOpen = !state.sidebarOpen;
+  updateSidebarUI();
+}
+
+function updateSidebarUI() {
+  const sb = document.getElementById('sidebar');
+  const openBtn = document.getElementById('open-sidebar-btn');
+  const overlay = document.getElementById('mobile-overlay');
+  if (state.sidebarOpen) {
+    sb.classList.remove('hidden');
+    openBtn.classList.add('hidden');
+    if (window.innerWidth < 768) overlay.classList.remove('hidden');
+  } else {
+    sb.classList.add('hidden');
+    openBtn.classList.remove('hidden');
+    overlay.classList.add('hidden');
+  }
+}
+
+async function findExistingGistId(token) {
+  if (state.gistId) return state.gistId;
+  const res = await fetch('https://api.github.com/gists?per_page=100', {
+    headers: {
+      'Authorization': `Bearer ${token}`,
+      'Accept': 'application/vnd.github+json'
+    }
+  });
+  if (!res.ok) return null;
+  const list = await res.json();
+  const found = list.find(g => g.files && g.files["wen_yizhou_save.json"]);
+  if (found) {
+    state.gistId = found.id;
+    localStorage.setItem('wyz_gist_id', found.id);
+    return found.id;
+  }
+  return null;
+}
+
+async function cloudPush() {
+  saveConfig();
+  const resBox = document.getElementById('sync-result');
+  const statusEl = document.getElementById('sync-status');
+  resBox.classList.remove('hidden');
+
+  if (!state.gistToken) {
+    resBox.innerHTML = "⚠️ 请先在左侧填入你的 GitHub Token！";
+    if (!state.sidebarOpen) toggleSidebar();
+    return;
+  }
+
+  resBox.innerHTML = "☁️ 正在打包所有角色并上传...";
+  statusEl.innerText = "上传中...";
+
+  try {
+    const targetId = await findExistingGistId(state.gistToken);
+    const backupPayload = {
+      version: "6.3",
+      updatedAt: new Date().toLocaleString(),
+      apiKey: state.apiKey,
+      deepseekKey: state.deepseekKey,
+      apiModel: state.apiModel,
+      apiTemp: state.apiTemp,
+      activeCharId: state.activeCharId,
+      characters: state.characters
+    };
+
+    const gistBody = {
+      description: "RP_多角色平行宇宙私密云存档",
+      public: false,
+      files: { "wen_yizhou_save.json": { content: JSON.stringify(backupPayload, null, 2) } }
+    };
+
+    const url = targetId ? `https://api.github.com/gists/${targetId}` : `https://api.github.com/gists`;
+    const method = targetId ? 'PATCH' : 'POST';
+
+    const res = await fetch(url, {
+      method: method,
+      headers: {
+        'Authorization': `Bearer ${state.gistToken}`,
+        'Accept': 'application/vnd.github+json',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(gistBody)
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`);
+
+    state.gistId = data.id;
+    localStorage.setItem('wyz_gist_id', data.id);
+
+    const timeStr = new Date().toLocaleTimeString();
+    statusEl.innerText = `已同步 ${timeStr}`;
+    resBox.innerHTML = `✅ <strong>全角色库上传成功！(${timeStr})</strong>`;
+  } catch (err) {
+    statusEl.innerText = "上传失败";
+    resBox.innerHTML = `❌ 上传失败: ${err.message}`;
+  }
+}
+
+async function cloudPull() {
+  saveConfig();
+  const resBox = document.getElementById('sync-result');
+  const statusEl = document.getElementById('sync-status');
+  resBox.classList.remove('hidden');
+
+  if (!state.gistToken) {
+    resBox.innerHTML = "⚠️ 请先在左侧填入你的 GitHub Token！";
+    if (!state.sidebarOpen) toggleSidebar();
+    return;
+  }
+
+  resBox.innerHTML = "☁️ 正在拉取云端存档...";
+  statusEl.innerText = "拉取中...";
+
+  try {
+    const targetId = await findExistingGistId(state.gistToken);
+    if (!targetId) throw new Error("未找到云存档，请先在原设备点一次上传！");
+
+    const res = await fetch(`https://api.github.com/gists/${targetId}`, {
+      headers: {
+        'Authorization': `Bearer ${state.gistToken}`,
+        'Accept': 'application/vnd.github+json'
+      }
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`);
+
+    const fileObj = data.files?.["wen_yizhou_save.json"];
+    if (!fileObj || !fileObj.content) throw new Error("未找到存档内容");
+
+    const loaded = JSON.parse(fileObj.content);
+    applyImportedState(loaded);
+
+    statusEl.innerText = "已拉取最新 ✓";
+    resBox.innerHTML = `✅ <strong>全库同步成功！</strong> (${loaded.updatedAt || '刚刚'})`;
+  } catch (err) {
+    statusEl.innerText = "拉取失败";
+    resBox.innerHTML = `❌ 拉取失败: ${err.message}`;
+  }
+}
+
+// ==================== 7. 📚 无代码标签的静默自生长引擎 ====================
+function updateLorebookBadge() {
+  const c = curChar();
+  const enabledCount = (c.lorebook || []).filter(e => e.enabled).length;
+  document.getElementById('lorebook-count-badge').innerText = `${enabledCount} 词条`;
+}
+
+function openLorebookModal() {
+  const c = curChar();
+  const listEl = document.getElementById('lorebook-list');
+  listEl.innerHTML = '';
+
+  (c.lorebook || []).forEach((entry, idx) => {
+    const card = document.createElement('div');
+    card.className = "p-3.5 rounded-xl space-y-2";
+    card.style.backgroundColor = "var(--bg-card)";
+    card.style.border = "1px solid var(--border-subtle)";
+    card.innerHTML = `
+      <div class="flex items-center justify-between gap-2">
+        <input type="text" id="lore-title-${idx}" value="${entry.title.replace(/"/g, '&quot;')}"
+          class="font-medium text-xs flex-1 bg-transparent focus:outline-none border-b border-transparent focus:border-current pb-0.5"
+          style="color: var(--accent);" />
+        <div class="flex items-center gap-3">
+          <label class="flex items-center gap-1 text-xs cursor-pointer" style="color: var(--text-secondary);">
+            <input type="checkbox" id="lore-enable-${idx}" ${entry.enabled ? 'checked' : ''} style="accent-color: var(--accent);" /> 启用
+          </label>
+          <button onclick="removeLoreEntry(${idx})" class="text-xs hover:underline" style="color: var(--text-secondary);">删除</button>
+        </div>
+      </div>
+      <div>
+        <label class="text-[11px] block mb-1" style="color: var(--text-secondary);">触发关键词（逗号分隔）：</label>
+        <input type="text" id="lore-keys-${idx}" value="${entry.keys.replace(/"/g, '&quot;')}"
+          class="w-full rounded-lg px-2.5 py-1 text-xs focus:outline-none"
+          style="background-color: var(--bg-main); border: 1px solid var(--border-subtle); color: var(--text-primary);" />
+      </div>
+      <div>
+        <label class="text-[11px] block mb-1" style="color: var(--text-secondary);">设定内容：</label>
+        <textarea id="lore-content-${idx}" rows="3"
+          class="w-full rounded-lg p-2.5 text-xs leading-relaxed focus:outline-none"
+          style="background-color: var(--bg-main); border: 1px solid var(--border-subtle); color: var(--text-primary);">${entry.content}</textarea>
+      </div>
+    `;
+    listEl.appendChild(card);
+  });
+
+  openModal('lorebook-modal');
+}
+
+function syncLorebookDOMToState() {
+  const c = curChar();
+  const updated = [];
+  (c.lorebook || []).forEach((entry, idx) => {
+    const titleEl = document.getElementById(`lore-title-${idx}`);
+    if (!titleEl) return;
+    updated.push({
+      id: entry.id || ('lore_' + Date.now() + idx),
+      title: titleEl.value.trim() || '未命名词条',
+      keys: document.getElementById(`lore-keys-${idx}`).value.trim(),
+      content: document.getElementById(`lore-content-${idx}`).value.trim(),
+      enabled: document.getElementById(`lore-enable-${idx}`).checked
+    });
+  });
+  c.lorebook = updated;
+}
+
+function addLoreEntry() {
+  syncLorebookDOMToState();
+  curChar().lorebook.unshift({
+    id: 'lore_' + Date.now(),
+    title: "🌟 新世界书词条",
+    keys: "关键词1, 关键词2",
+    enabled: true,
+    content: "设定详情..."
+  });
+  openLorebookModal();
+}
+
+function removeLoreEntry(idx) {
+  syncLorebookDOMToState();
+  curChar().lorebook.splice(idx, 1);
+  openLorebookModal();
+}
+
+function saveLorebookFromUI() {
+  syncLorebookDOMToState();
+  saveAllCharacters();
+  updateLorebookBadge();
+  closeModal('lorebook-modal');
+}
+
+function getTriggeredLoreEntries(validMessages) {
+  const c = curChar();
+  const recentWindow = validMessages.slice(-4).map(m => m.content).join('\n').toLowerCase();
+  const triggered = [];
+
+  (c.lorebook || []).forEach(entry => {
+    if (!entry.enabled || !entry.keys) return;
+    const keyList = entry.keys.split(/[,，]/).map(k => k.trim().toLowerCase()).filter(Boolean);
+    const hit = keyList.some(k => recentWindow.includes(k));
+    if (hit) triggered.push(entry);
+  });
+
+  return triggered;
+}
+
+async function triggerSilentEvolution(isManual = false) {
+  const c = curChar();
+  if ((!state.apiKey && !state.deepseekKey) || c.messages.length < 2) return;
+
+  const statusEl = document.getElementById('silent-evo-status');
+  if (statusEl) statusEl.innerText = "后台静默更新中...";
+
+  const recentMsgs = c.messages.slice(-40).map(m => `${m.role === 'assistant' ? '男主' : '你(女主)'}：${m.content}`).join('\n\n');
+  const existingLoreSummary = (c.lorebook || []).map(e => `- 标题: "${e.title}" | 关键词: "${e.keys}"`).join('\n');
+
+  const evoPrompt = `你是一个后台静默运行的“顶层人设档案与世界书维护管家”。请阅读【当前顶层人设档案】与【最近对话记录】，在不破坏用户原始设定文风的前提下，直接在顶层人设档案上做微创更新，并同步更新世界书。请严格只输出 JSON 格式（不要输出任何额外解释）：
+
+【当前顶层人设档案】：
+${c.systemPrompt}
+
+【现有世界书词条目录】：
+${existingLoreSummary}
+
+【最近对话记录】：
+${recentMsgs}
+
+请遵守以下微创更新规则并输出 JSON：
+1. \`updated_system_prompt\`：在100%保留原文档核心设定原文的基础上：
+   - 如果对话中女主暴露了任何新的个人偏好/小习惯（如喜欢粉色和黑色、饮食喜好等），直接追加在【用户角色】板块下；
+   - 如果男主与女主的情感状态、关系定位或认知真相发生了变化，请直接在档案对应的背景/当前状态处更新为最新状态，防止旧状态与新剧情冲突；
+   - 将这20轮的核心剧情进展浓缩为1~2条精炼总结，追加在文档末尾的【过往剧情记忆】下。
+2. \`lorebook_updates\`：仅当出现了有名字的新人物、新地点、新商业/奇幻设定，或已有世界书词条有实质新进展时才生成；若无则留空数组 []。
+
+JSON 输出格式：
+{
+  "updated_system_prompt": "微创更新后的完整顶层 Markdown 文本",
+  "lorebook_updates": [
+    {
+      "action": "create 或 update",
+      "target_title": "词条标题",
+      "keys": "用逗号分隔的触发关键词",
+      "content": "词条内容"
+    }
+  ]
+}`;
+
+  try {
+    const rawText = await callUnifiedLLM({
+      promptText: evoPrompt,
+      temperature: 0.25
+    });
+
+    const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+    const parsed = JSON.parse(cleaned);
+
+    if (parsed.updated_system_prompt && parsed.updated_system_prompt.trim().length > 50) {
+      c.systemPrompt = cleanLegacyTags(parsed.updated_system_prompt.trim());
+      document.getElementById('system-prompt-editor').value = c.systemPrompt;
+    }
+
+    if (Array.isArray(parsed.lorebook_updates) && parsed.lorebook_updates.length > 0) {
+      parsed.lorebook_updates.forEach(item => {
+        if (!item.target_title || !item.content) return;
+        const existIdx = c.lorebook.findIndex(e => e.title.includes(item.target_title) || item.target_title.includes(e.title.replace(/^[^\w\u4e00-\u9fa5]+/, '')));
+        if (existIdx !== -1) {
+          c.lorebook[existIdx].content += `\n（最新进展：${item.content}）`;
+          if (item.keys) {
+            const mergedKeys = Array.from(new Set((c.lorebook[existIdx].keys + ',' + item.keys).split(/[,，]/).map(k => k.trim()).filter(Boolean)));
+            c.lorebook[existIdx].keys = mergedKeys.join(', ');
+          }
+        } else {
+          c.lorebook.unshift({
+            id: 'lore_' + Date.now() + Math.random().toString(36).slice(2, 6),
+            title: item.target_title,
+            keys: item.keys || item.target_title.replace(/^[^\w\u4e00-\u9fa5]+/, ''),
+            enabled: true,
+            content: item.content
+          });
+        }
+      });
+      updateLorebookBadge();
+    }
+
+    c.roundsSinceLastEvo = 0;
+    saveAllCharacters();
+
+    if (statusEl) statusEl.innerText = "静默更新完成 ✓";
+    setTimeout(() => updateEvoCounterUI(), 4000);
+  } catch (err) {
+    console.warn("后台静默更新跳过:", err);
+    updateEvoCounterUI();
+  }
+}
+
+// ==================== 8. 🌿 平行宇宙分支树引擎 ====================
+function startBranchEdit(userMsgIndex) {
+  if (state.isGenerating) return;
+  state.editingIndex = userMsgIndex;
+  renderMessages(false);
+  setTimeout(() => {
+    const editBox = document.getElementById(`branch-edit-box-${userMsgIndex}`);
+    const textarea = document.getElementById(`branch-edit-area-${userMsgIndex}`);
+    if (editBox) {
+      editBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    if (textarea) {
+      textarea.focus();
+      const len = textarea.value.length;
+      textarea.setSelectionRange(len, len);
+    }
+  }, 30);
+}
+
+function cancelBranchEdit() {
+  const prevIdx = state.editingIndex;
+  state.editingIndex = null;
+  renderMessages(false);
+  if (prevIdx !== null) {
+    const msgEl = document.getElementById(`msg-block-${prevIdx}`);
+    if (msgEl) msgEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+}
+
+async function submitNewBranch(userMsgIndex) {
+  const textarea = document.getElementById(`branch-edit-area-${userMsgIndex}`);
+  if (!textarea) return;
+  const newText = textarea.value.trim();
+  if (!newText) return;
+
+  const c = curChar();
+  const userMsg = c.messages[userMsgIndex];
+  const currentTail = c.messages.slice(userMsgIndex + 1);
+
+  if (!Array.isArray(userMsg.branches) || userMsg.branches.length === 0) {
+    userMsg.branches = [
+      { userContent: userMsg.content, tailMessages: JSON.parse(JSON.stringify(currentTail)) }
+    ];
+    userMsg.branchIndex = 0;
+  } else {
+    userMsg.branches[userMsg.branchIndex].userContent = userMsg.content;
+    userMsg.branches[userMsg.branchIndex].tailMessages = JSON.parse(JSON.stringify(currentTail));
+  }
+
+  userMsg.branches.push({ userContent: newText, tailMessages: [] });
+  userMsg.branchIndex = userMsg.branches.length - 1;
+  userMsg.content = newText;
+
+  c.messages = c.messages.slice(0, userMsgIndex + 1);
+  state.editingIndex = null;
+  saveAllCharacters();
+  renderMessages(true);
+
+  await sendMessage(true);
+}
+
+function switchUserBranch(userMsgIndex, dir) {
+  if (state.isGenerating) return;
+  const c = curChar();
+  const userMsg = c.messages[userMsgIndex];
+  if (!userMsg || !Array.isArray(userMsg.branches)) return;
+
+  const currentTail = c.messages.slice(userMsgIndex + 1);
+  userMsg.branches[userMsg.branchIndex].userContent = userMsg.content;
+  userMsg.branches[userMsg.branchIndex].tailMessages = JSON.parse(JSON.stringify(currentTail));
+
+  const nextBranchIdx = userMsg.branchIndex + dir;
+  if (nextBranchIdx < 0 || nextBranchIdx >= userMsg.branches.length) return;
+
+  userMsg.branchIndex = nextBranchIdx;
+  const targetBranch = userMsg.branches[nextBranchIdx];
+  userMsg.content = targetBranch.userContent;
+
+  c.messages = [
+    ...c.messages.slice(0, userMsgIndex + 1),
+    ...JSON.parse(JSON.stringify(targetBranch.tailMessages || []))
+  ];
+
+  saveAllCharacters();
+  renderMessages(false);
+}
+
+function deleteCurrentBranch(userMsgIndex) {
+  if (state.isGenerating) return;
+  const c = curChar();
+  const userMsg = c.messages[userMsgIndex];
+  if (!userMsg) return;
+
+  if (Array.isArray(userMsg.branches) && userMsg.branches.length > 1) {
+    if (!confirm(`确定要删除当前【分支 ${userMsg.branchIndex + 1} / ${userMsg.branches.length}】吗？（其他分支将被完好保留）`)) return;
+    userMsg.branches.splice(userMsg.branchIndex, 1);
+    userMsg.branchIndex = Math.max(0, userMsg.branchIndex - 1);
+    const remainingBranch = userMsg.branches[userMsg.branchIndex];
+    userMsg.content = remainingBranch.userContent;
+
+    c.messages = [
+      ...c.messages.slice(0, userMsgIndex + 1),
+      ...JSON.parse(JSON.stringify(remainingBranch.tailMessages || []))
+    ];
+    saveAllCharacters();
+    renderMessages(false);
+  } else {
+    if (!confirm('确定要删除这轮问答吗？')) return;
+    if (c.messages[userMsgIndex + 1] && c.messages[userMsgIndex + 1].role === 'assistant') {
+      c.messages.splice(userMsgIndex, 2);
+    } else {
+      c.messages.splice(userMsgIndex, 1);
+    }
+    saveAllCharacters();
+    renderMessages(false);
+  }
+}
+
+// ==================== 9. 阅读流渲染 ====================
+function formatStoryHTML(text) {
+  const escaped = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const paragraphs = escaped.split(/\n+/).filter(p => p.trim() !== '');
+  if (paragraphs.length === 0) return '<p>……</p>';
+  return paragraphs.map(p => `<p>${p}</p>`).join('');
+}
+
+function renderMessages(scrollToBottom = true) {
+  const c = curChar();
+  const stream = document.getElementById('reading-stream');
+  stream.innerHTML = '';
+
+  if (c.messages.length === 0) {
+    stream.innerHTML = `
+      <div class="text-center py-16 text-xs space-y-3" style="color: var(--text-secondary);">
+        <p>📖 <strong>${c.name}</strong> 档案已就绪（当前无预设开场白）。</p>
+        <p>你可以直接在下方输入框发出你的第一句话开启剧情，或者点击下方按钮让模型生成开场：</p>
+        <button onclick="generateOpeningForCurrentChar()" class="px-4 py-2 rounded-xl text-xs font-medium transition hover:opacity-90"
+          style="background-color: var(--accent-bg); border: 1px solid var(--accent); color: var(--accent);">
+          ✨ 让当前模型生成开场白
+        </button>
+      </div>
+    `;
+    return;
+  }
+
+  c.messages.forEach((msg, index) => {
+    const isChar = msg.role === 'assistant';
+    const block = document.createElement('div');
+    block.id = `msg-block-${index}`;
+
+    if (isChar) {
+      const parentUserIdx = index - 1;
+      const parentUserMsg = parentUserIdx >= 0 && c.messages[parentUserIdx]?.role === 'user' ? c.messages[parentUserIdx] : null;
+      const totalBranches = (parentUserMsg && Array.isArray(parentUserMsg.branches)) ? parentUserMsg.branches.length : 1;
+      const currentBranch = parentUserMsg ? ((parentUserMsg.branchIndex || 0) + 1) : 1;
+
+      const bottomBranchBarHTML = (parentUserMsg && totalBranches > 1) ? `
+        <div class="mt-4 pt-2.5 flex items-center justify-between text-xs select-none" style="border-top: 1px dashed var(--border-subtle); color: var(--text-secondary);">
+          <div class="flex items-center gap-1.5">
+            <button onclick="switchUserBranch(${parentUserIdx}, -1)" ${currentBranch <= 1 ? 'disabled' : ''} 
+              class="px-2 py-0.5 rounded hover:opacity-80 disabled:opacity-30" style="background-color: var(--bg-card); border: 1px solid var(--border-subtle);">‹</button>
+            <span class="font-mono text-[11px] px-1.5" style="color: var(--accent);">平行分支 ${currentBranch} / ${totalBranches}</span>
+            <button onclick="switchUserBranch(${parentUserIdx}, 1)" ${currentBranch >= totalBranches ? 'disabled' : ''} 
+              class="px-2 py-0.5 rounded hover:opacity-80 disabled:opacity-30" style="background-color: var(--bg-card); border: 1px solid var(--border-subtle);">›</button>
+          </div>
+          <div class="flex items-center gap-3">
+            <button onclick="startBranchEdit(${parentUserIdx})" class="hover:underline" style="color: var(--accent);">✍️ 再探新分支</button>
+            <button onclick="deleteCurrentBranch(${parentUserIdx})" class="hover:underline" style="color: var(--text-secondary);">删除此分支</button>
+          </div>
+        </div>
+      ` : '';
+
+      block.className = "py-2 transition";
+      block.innerHTML = `
+        <div id="msg-text-${index}" class="story-paragraph text-[17.5px]" style="color: var(--text-primary);">
+          ${formatStoryHTML(msg.content)}
+        </div>
+        ${bottomBranchBarHTML}
+      `;
+    } else {
+      if (state.editingIndex === index) {
+        block.id = `branch-edit-box-${index}`;
+        block.className = "my-4 p-4 rounded-2xl space-y-3 shadow-md";
+        block.style.backgroundColor = "var(--bg-card)";
+        block.style.border = "1.5px solid var(--accent)";
+        block.innerHTML = `
+          <div class="text-xs font-medium" style="color: var(--accent);">
+            ✍️ 修改你的台词或补充提示词（将自动保留原分支，并生成新分支供对比）：
+          </div>
+          <textarea id="branch-edit-area-${index}" rows="3" class="w-full rounded-xl p-3 text-base leading-relaxed focus:outline-none"
+            style="background-color: var(--bg-main); border: 1px solid var(--border-subtle); color: var(--text-primary);">${msg.content}</textarea>
+          <div class="flex justify-end gap-2">
+            <button onclick="cancelBranchEdit()" class="px-3 py-1.5 rounded-lg text-xs" style="background-color: var(--bg-main); color: var(--text-secondary);">取消</button>
+            <button onclick="submitNewBranch(${index})" class="px-4 py-1.5 rounded-lg text-xs font-medium" style="background-color: var(--accent); color: #ffffff;">生成新分支回答</button>
+          </div>
+        `;
+        stream.appendChild(block);
+        return;
+      }
+
+      block.className = "group relative my-4 pl-4 pr-5 py-3 rounded-r-xl transition";
+      block.style.backgroundColor = "var(--bg-user-block)";
+      block.style.borderLeft = "3px solid var(--accent)";
+      block.innerHTML = `
+        <div id="msg-text-${index}" class="text-[16.5px] leading-relaxed" style="color: var(--text-user);">
+          ${msg.content.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, '<br>')}
+        </div>
+        <div class="opacity-0 group-hover:opacity-100 transition absolute top-2 right-2 flex gap-2.5 px-2.5 py-1 rounded-lg text-xs shadow-sm"
+          style="background-color: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);">
+          <button onclick="startBranchEdit(${index})" class="hover:underline" style="color: var(--accent);">✍️ 修改并探索新分支</button>
+          <button onclick="deleteCurrentBranch(${index})" class="hover:underline" style="color: var(--text-secondary);">删除</button>
+        </div>
+      `;
+    }
+
+    stream.appendChild(block);
+  });
+
+  if (scrollToBottom) {
+    const container = document.getElementById('chat-container');
+    container.scrollTop = container.scrollHeight;
+  }
+}
+
+async function generateOpeningForCurrentChar() {
+  const c = curChar();
+  c.messages.push({ role: 'user', content: '（请根据当前角色设定与背景，直接开始第一幕场景与男主的反应。）' });
+  await sendMessage(true);
+  if (c.messages.length === 2 && c.messages[0].content.startsWith('（请根据当前角色设定')) {
+    c.messages.shift();
+    c.initialMessages = JSON.parse(JSON.stringify(c.messages));
+    saveAllCharacters();
+    renderMessages(true);
+  }
+}
+
+// ==================== 10. 双引擎模型扫描与流式对话生成 ====================
+function onModelSelectChange() {
+  const val = document.getElementById('api-model-select').value;
+  const customEl = document.getElementById('api-model-custom');
+  if (val === 'custom') customEl.classList.remove('hidden');
+  else customEl.classList.add('hidden');
+}
+
+function getCurrentModel() {
+  const val = document.getElementById('api-model-select').value;
+  const raw = val === 'custom' ? document.getElementById('api-model-custom').value : val;
+  return cleanModelName(raw);
+}
+
+async function fetchAvailableModels(silent = false) {
+  const gKey = document.getElementById('api-key').value.replace(/[^\x20-\x7E]/g, '').trim();
+  const dsKey = document.getElementById('deepseek-key').value.replace(/[^\x20-\x7E]/g, '').trim();
+  const resBox = document.getElementById('test-result');
+
+  let dsModels = [
+    { value: 'deepseek-chat', label: '🔥 [DeepSeek] deepseek-chat (V3 推荐主力)' },
+    { value: 'deepseek-reasoner', label: '🧠 [DeepSeek] deepseek-reasoner (R1 深度逻辑)' }
+  ];
+
+  if (dsKey) {
+    try {
+      const dsRes = await fetch('https://api.deepseek.com/models', {
+        headers: { 'Authorization': `Bearer ${dsKey}` }
+      });
+      if (dsRes.ok) {
+        const dsData = await dsRes.json();
+        if (Array.isArray(dsData.data) && dsData.data.length > 0) {
+          dsModels = dsData.data.map(m => ({
+            value: m.id,
+            label: m.id === 'deepseek-chat'
+              ? '🔥 [DeepSeek] deepseek-chat (V3 推荐主力)'
+              : (m.id === 'deepseek-reasoner' ? '🧠 [DeepSeek] deepseek-reasoner (R1 深度逻辑)' : `🟣 [DeepSeek] ${m.id}`)
+          }));
+        }
+      }
+    } catch (e) {}
+  }
+
+  let googleModels = ['gemini-3.8-pro', 'gemini-3.8-flash'];
+  if (gKey) {
+    try {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${gKey}`);
+      const data = await res.json();
+      if (res.ok && Array.isArray(data.models)) {
+        const scanned = data.models
+          .filter(m => m.supportedGenerationMethods?.includes('generateContent'))
+          .map(m => cleanModelName(m.name))
+          .filter(name => name.startsWith('gemini'));
+        if (scanned.length > 0) {
+          scanned.sort((a, b) => {
+            const aIsPro = a.includes('pro') ? 1 : 0;
+            const bIsPro = b.includes('pro') ? 1 : 0;
+            if (aIsPro !== bIsPro) return bIsPro - aIsPro;
+            return b.localeCompare(a);
+          });
+          googleModels = scanned;
+        }
+      }
+    } catch (e) {}
+  }
+
+  const selectEl = document.getElementById('api-model-select');
+  const prevSelected = state.apiModel;
+  selectEl.innerHTML = '';
+
+  dsModels.forEach(d => {
+    const opt = document.createElement('option');
+    opt.value = d.value;
+    opt.textContent = d.label;
+    selectEl.appendChild(opt);
+  });
+
+  googleModels.forEach(mName => {
+    const opt = document.createElement('option');
+    opt.value = mName;
+    const tag = mName.includes('pro') ? '⭐ [Google Pro] ' : '⚡ [Google Flash] ';
+    opt.textContent = tag + mName;
+    selectEl.appendChild(opt);
+  });
+
+  const customOpt = document.createElement('option');
+  customOpt.value = 'custom';
+  customOpt.textContent = '手动输入其他模型名...';
+  selectEl.appendChild(customOpt);
+
+  const allOptionValues = Array.from(selectEl.options).map(o => o.value);
+  selectEl.value = allOptionValues.includes(prevSelected) ? prevSelected : dsModels[0].value;
+  onModelSelectChange();
+  saveConfig();
+
+  if (!silent) {
+    resBox.classList.remove('hidden');
+    resBox.innerHTML = `✅ 已扫描更新 DeepSeek (${dsModels.length}个) 与 Google (${googleModels.length}个) 可用模型！`;
+  }
+}
+
+async function testConnection() {
+  saveConfig();
+  const resBox = document.getElementById('test-result');
+  resBox.classList.remove('hidden');
+  resBox.innerHTML = `⏳ 正在测试 <code>${state.apiModel}</code>...`;
+
+  try {
+    const reply = await callUnifiedLLM({
+      promptText: '请只回复“已就绪”三个字',
+      temperature: 0.5
+    });
+    resBox.innerHTML = `✅ <strong>${state.apiModel} 连通成功！</strong> 回应：“${reply.trim()}”`;
+  } catch (err) {
+    resBox.innerHTML = `❌ <strong>连接失败：</strong>${err.message}`;
+  }
+}
+
+async function sendMessage(isBranchTrigger = false) {
+  if (state.isGenerating) return;
+  const c = curChar();
+
+  if (!isBranchTrigger) {
+    const inputEl = document.getElementById('user-input');
+    const text = inputEl.value.trim();
+    if (!text) return;
+    c.messages.push({ role: 'user', content: text });
+    inputEl.value = '';
+    inputEl.style.height = 'auto';
+    saveAllCharacters();
+    renderMessages(true);
+  }
+
+  saveConfig();
+  const useDS = isDeepSeekModel(state.apiModel);
+  if (useDS && !state.deepseekKey) {
+    alert('当前选中的是 DeepSeek 模型，请先在左侧边栏填入 DeepSeek API Key！');
+    if (!state.sidebarOpen) toggleSidebar();
+    return;
+  }
+  if (!useDS && !state.apiKey) {
+    alert('当前选中的是 Google 模型，请先在左侧边栏填入 Google API Key！');
+    if (!state.sidebarOpen) toggleSidebar();
+    return;
+  }
+
+  const charMsgIndex = c.messages.length;
+  c.messages.push({ role: 'assistant', content: '……' });
+  renderMessages(true);
+
+  state.isGenerating = true;
+  const sendBtn = document.getElementById('send-btn');
+  sendBtn.disabled = true;
+  const msgDom = document.getElementById(`msg-text-${charMsgIndex}`);
+
+  try {
+    const allValidMessages = c.messages.slice(0, charMsgIndex);
+    const windowedMessages = allValidMessages.slice(-SLIDING_WINDOW_MESSAGES);
+    const triggeredLore = getTriggeredLoreEntries(windowedMessages);
+    const loreBlock = triggeredLore.length > 0
+      ? `\n\n【本轮对话关联的背景设定】：\n` + triggeredLore.map(t => t.content).join('\n')
+      : '';
+
+    const activeLock = state.mode === 'nsfw'
+      ? `${c.depthLock || DEFAULT_DAILY_LOCK}\n\n${c.nsfwLock || DEFAULT_NSFW_LOCK}`
+      : `${c.depthLock || DEFAULT_DAILY_LOCK}`;
+
+    let fullText = '';
+
+    if (useDS) {
+      const dsMessages = [{ role: 'system', content: c.systemPrompt }];
+      for (let i = 0; i < windowedMessages.length - 1; i++) {
+        dsMessages.push({ role: windowedMessages[i].role, content: windowedMessages[i].content });
+      }
+      if (windowedMessages.length > 0) {
+        const lastMsg = windowedMessages[windowedMessages.length - 1];
+        dsMessages.push({ role: lastMsg.role, content: `${lastMsg.content}${loreBlock}\n\n---\n${activeLock}` });
+      }
+
+      const response = await fetch('https://api.deepseek.com/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${state.deepseekKey}`
+        },
+        body: JSON.stringify({
+          model: state.apiModel,
+          messages: dsMessages,
+          temperature: state.apiTemp,
+          stream: true
+        })
+      });
+
+      if (!response.ok) {
+        const errJson = await response.json().catch(() => ({}));
+        throw new Error(errJson.error?.message || `DeepSeek HTTP ${response.status}`);
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        const chunk = decoder.decode(value, { stream: true });
+        const lines = chunk.split('\n');
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed || !trimmed.startsWith('data:')) continue;
+          const dataStr = trimmed.replace(/^data:\s*/, '');
+          if (dataStr === '[DONE]') break;
+          try {
+            const parsed = JSON.parse(dataStr);
+            const delta = parsed.choices?.[0]?.delta?.content || '';
+            if (delta) {
+              fullText += delta;
+              c.messages[charMsgIndex].content = fullText;
+              if (msgDom) msgDom.innerHTML = formatStoryHTML(fullText);
+              const container = document.getElementById('chat-container');
+              container.scrollTop = container.scrollHeight;
+            }
+          } catch (e) {}
+        }
+      }
+    } else {
+      const contents = [];
+      for (let i = 0; i < windowedMessages.length - 1; i++) {
+        contents.push({
+          role: windowedMessages[i].role === 'assistant' ? 'model' : 'user',
+          parts: [{ text: windowedMessages[i].content }]
+        });
+      }
+      if (windowedMessages.length > 0) {
+        const lastMsg = windowedMessages[windowedMessages.length - 1];
+        contents.push({
+          role: lastMsg.role === 'assistant' ? 'model' : 'user',
+          parts: [{ text: `${lastMsg.content}${loreBlock}\n\n---\n${activeLock}` }]
+        });
+      }
+
+      const streamEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/${state.apiModel}:streamGenerateContent?alt=sse&key=${state.apiKey}`;
+      const response = await fetch(streamEndpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: c.systemPrompt }] },
+          contents: contents,
+          safetySettings: GOOGLE_SAFETY_OFF,
+          generationConfig: { temperature: state.apiTemp, maxOutputTokens: 8192 }
+        })
+      });
+
+      if (!response.ok) {
+        const errJson = await response.json().catch(() => ({}));
+        throw new Error(errJson.error?.message || `Google HTTP ${response.status}`);
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        const chunk = decoder.decode(value, { stream: true });
+        const lines = chunk.split('\n');
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed || !trimmed.startsWith('data:')) continue;
+          const dataStr = trimmed.replace(/^data:\s*/, '');
+          try {
+            const parsed = JSON.parse(dataStr);
+            const parts = parsed.candidates?.[0]?.content?.parts || [];
+            for (const part of parts) {
+              if (part.text) {
+                fullText += part.text;
+                c.messages[charMsgIndex].content = fullText;
+                if (msgDom) msgDom.innerHTML = formatStoryHTML(fullText);
+                const container = document.getElementById('chat-container');
+                container.scrollTop = container.scrollHeight;
+              }
+            }
+          } catch (e) {}
+        }
+      }
+    }
+
+    if (!fullText) {
+      c.messages[charMsgIndex].content = '[模型返回为空，可点击你的上一句话选择“修改并探索新分支”重试]';
+    } else {
+      c.roundsSinceLastEvo = (c.roundsSinceLastEvo || 0) + 1;
+      updateEvoCounterUI();
+      if (c.roundsSinceLastEvo >= SILENT_EVO_INTERVAL) {
+        triggerSilentEvolution(false);
+      }
+    }
+    saveAllCharacters();
+    renderMessages(true);
+  } catch (err) {
+    c.messages[charMsgIndex].content = `[连接提示: ${err.message}]`;
+    renderMessages(true);
+  } finally {
+    state.isGenerating = false;
+    sendBtn.disabled = false;
+    lucide.createIcons();
+  }
+}
+
+// ==================== 11. 辅助与存档导入导出 ====================
+function handleKeydown(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function saveConfig() {
+  state.apiKey = document.getElementById('api-key').value.replace(/[^\x20-\x7E]/g, '').trim();
+  state.deepseekKey = document.getElementById('deepseek-key').value.replace(/[^\x20-\x7E]/g, '').trim();
+  state.gistToken = document.getElementById('gist-token').value.replace(/[^\x20-\x7E]/g, '').trim();
+  document.getElementById('api-key').value = state.apiKey;
+  document.getElementById('deepseek-key').value = state.deepseekKey;
+  document.getElementById('gist-token').value = state.gistToken;
+
+  state.apiModel = getCurrentModel();
+  state.apiTemp = parseFloat(document.getElementById('api-temp').value);
+
+  localStorage.setItem('wyz_api_key', state.apiKey);
+  localStorage.setItem('wyz_deepseek_key', state.deepseekKey);
+  localStorage.setItem('wyz_api_model_v61', state.apiModel);
+  localStorage.setItem('wyz_api_temp', state.apiTemp);
+  localStorage.setItem('wyz_gist_token', state.gistToken);
+}
+
+function openModal(id) {
+  document.getElementById(id).classList.remove('hidden');
+  document.getElementById(id).classList.add('flex');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.add('hidden');
+  document.getElementById(id).classList.remove('flex');
+}
+
+function saveLore() {
+  const c = curChar();
+  c.systemPrompt = cleanLegacyTags(document.getElementById('system-prompt-editor').value);
+  saveAllCharacters();
+  closeModal('lore-modal');
+}
+
+function saveLocks() {
+  const c = curChar();
+  c.depthLock = document.getElementById('depth-lock-editor').value;
+  c.nsfwLock = document.getElementById('nsfw-lock-editor').value;
+  saveAllCharacters();
+  closeModal('jailbreak-modal');
+}
+
+function exportChat() {
+  const data = JSON.stringify({
+    version: "6.3",
+    updatedAt: new Date().toLocaleString(),
+    apiKey: state.apiKey,
+    deepseekKey: state.deepseekKey,
+    apiModel: state.apiModel,
+    apiTemp: state.apiTemp,
+    activeCharId: state.activeCharId,
+    characters: state.characters
+  }, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `RP存档备份_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+}
+
+function importChat(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const loaded = JSON.parse(e.target.result);
+      applyImportedState(loaded);
+      alert(`✅ 存档导入成功！`);
+    } catch (err) {
+      alert('❌ 存档文件格式有误: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+function applyImportedState(loaded) {
+  if (loaded.apiKey) state.apiKey = loaded.apiKey;
+  if (loaded.deepseekKey) state.deepseekKey = loaded.deepseekKey;
+  if (loaded.apiModel) state.apiModel = loaded.apiModel;
+  if (loaded.apiTemp) state.apiTemp = loaded.apiTemp;
+
+  if (loaded.characters && typeof loaded.characters === 'object') {
+    state.characters = loaded.characters;
+    if (state.characters["char_aze_mermaid"]) delete state.characters["char_aze_mermaid"];
+    if (state.characters["char_wen_yizhou"]) state.characters["char_wen_yizhou"].name = "温以舟";
+    Object.values(state.characters).forEach(c => {
+      c.systemPrompt = cleanLegacyTags(c.systemPrompt);
+      if (!c.nsfwLock) c.nsfwLock = DEFAULT_NSFW_LOCK;
+    });
+    if (loaded.activeCharId && state.characters[loaded.activeCharId]) {
+      state.activeCharId = loaded.activeCharId;
+    } else {
+      state.activeCharId = Object.keys(state.characters)[0];
+    }
+  } else if (Array.isArray(loaded.messages)) {
+    const wenSlot = state.characters["char_wen_yizhou"] || buildDefaultCharactersMap()["char_wen_yizhou"];
+    wenSlot.name = "温以舟";
+    if (loaded.systemPrompt) wenSlot.systemPrompt = cleanLegacyTags(loaded.systemPrompt);
+    if (loaded.depthLock) wenSlot.depthLock = loaded.depthLock;
+    if (Array.isArray(loaded.lorebook)) wenSlot.lorebook = loaded.lorebook;
+    wenSlot.messages = loaded.messages;
+    state.characters["char_wen_yizhou"] = wenSlot;
+  }
+
+  document.getElementById('api-key').value = state.apiKey;
+  document.getElementById('deepseek-key').value = state.deepseekKey;
+  document.getElementById('api-temp').value = state.apiTemp;
+  document.getElementById('temp-val').innerText = state.apiTemp;
+
+  saveConfig();
+  saveAllCharacters();
+  renderCharacterSelectors();
+  loadActiveCharacterToUI();
+}
+
+function resetToDefault() {
+  const c = curChar();
+  if (confirm(`确定要将【${c.name}】重置回初始开场状态吗？该角色当前新聊的内容将被清空。`)) {
+    c.messages = JSON.parse(JSON.stringify(c.initialMessages || []));
+    c.roundsSinceLastEvo = 0;
+    saveAllCharacters();
+    updateEvoCounterUI();
+    renderMessages(true);
+  }
+}
+
+window.onload = init;
+</script>
+</body>
+</html>
