@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#f6f4f0">
-  <title>RP 专属终端 // V6.3</title>
+  <title>Reader Terminal</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>
@@ -170,7 +170,7 @@
           <span id="sync-status" class="text-[10px]" style="color: var(--text-secondary);">自动寻址</span>
         </div>
         <div>
-          <label class="text-[11px] block mb-1" style="color: var(--text-secondary);">GitHub Token</label>
+          <label class="text-[11px] block mb-1" style="color: var(--text-secondary);">GitHub Token (填入后点拉取即可恢复)</label>
           <input id="gist-token" type="password" placeholder="ghp_..." 
             class="w-full rounded-lg px-2.5 py-1.5 text-xs focus:outline-none"
             style="background-color: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-primary);" />
@@ -206,7 +206,7 @@
         </button>
         <button onclick="openModal('jailbreak-modal')" class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition hover:opacity-80"
           style="background-color: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-primary);">
-          <span>🔒 扮演铁律与亲密戏锁档规范</span>
+          <span>🔒 扮演铁律与亲密戏规范</span>
           <i data-lucide="chevron-right" class="w-3.5 h-3.5" style="color: var(--text-secondary);"></i>
         </button>
         <button onclick="triggerSilentEvolution(true)" class="w-full py-1.5 px-3 rounded-lg text-[11px] transition hover:opacity-80 flex items-center justify-center gap-1"
@@ -273,7 +273,7 @@
       <div id="reading-stream" class="reading-column space-y-7 pb-6"></div>
     </div>
 
-    <!-- 底部：统一羊皮纸配色的两档模式切换器 + 胶囊输入区 -->
+    <!-- 底部：两档切换 + 胶囊输入区 -->
     <div class="px-4 md:px-6 pb-5 pt-1 shrink-0">
       <div class="reading-column">
         <div class="flex items-center gap-2 mb-2 pl-2">
@@ -281,7 +281,7 @@
             日常 / 剧情模式
           </button>
           <button onclick="setMode('nsfw')" id="mode-nsfw" class="px-3.5 py-1 rounded-full text-xs font-medium transition flex items-center gap-1.5">
-            亲密戏锁档 
+            亲密戏解锁
           </button>
         </div>
 
@@ -396,11 +396,11 @@
     </div>
   </div>
 
-  <!-- 弹窗 3：铁律锁（统一配色） -->
+  <!-- 弹窗 3：铁律锁 -->
   <div id="jailbreak-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4 md:p-6">
     <div class="rounded-2xl w-full max-w-3xl flex flex-col shadow-2xl" style="background-color: var(--bg-main); border: 1px solid var(--border-subtle);">
       <div class="p-4 flex items-center justify-between" style="border-bottom: 1px solid var(--border-subtle);">
-        <h2 class="text-sm font-medium" style="color: var(--accent);">🔒 底部强控铁律锁（日常通用 + 亲密戏高密度锁档）</h2>
+        <h2 class="text-sm font-medium" style="color: var(--accent);">🔒 底部强控铁律锁（日常通用 + 亲密戏解锁）</h2>
         <button onclick="closeModal('jailbreak-modal')" style="color: var(--text-secondary);"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <div class="p-4 space-y-4 overflow-y-auto max-h-[72vh]">
@@ -410,7 +410,7 @@
             style="background-color: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-primary);"></textarea>
         </div>
         <div>
-          <label class="text-xs font-medium block mb-1.5" style="color: var(--accent);">2. 亲密戏锁档专属追加指令（点亮底部“亲密戏锁档”按钮时自动附加，用于拉满密度与禁止快进收尾）：</label>
+          <label class="text-xs font-medium block mb-1.5" style="color: var(--accent);">2. 亲密戏解锁专属追加指令（点亮底部“亲密戏解锁”按钮时自动附加）：</label>
           <textarea id="nsfw-lock-editor" rows="5" class="w-full rounded-xl p-3.5 text-sm leading-relaxed focus:outline-none"
             style="background-color: var(--bg-card); border: 1px solid var(--accent); color: var(--text-primary);"></textarea>
         </div>
@@ -423,121 +423,16 @@
   </div>
 
 <script>
-// ==================== 1. 预置角色：温以舟 ====================
-const WEN_SYSTEM_PROMPT = `# 【角色扮演存档 · 温以舟 × 苏璇】
-
-## 一、 核心人物深度档案
-
-### 1. 男主：温以舟（Char）
-- **身份背景**：27岁，187cm，温氏集团独子及唯一继承人，顶级赛车俱乐部投资人兼冠军车手。温氏老一辈从珠宝售卖起家，踩中时代红利成为行业翘楚，现垄断大中华区高奢珠宝与瑞士顶级腕表代理板块。
-- **外貌与穿搭**：极其帅气，看人时眼神深情专注，笑起来坏而痞。穿衣显瘦、脱衣有肉，宽肩窄腰、八块腹肌、深邃人鱼线与公狗腰。标志性特征：左耳有一颗黑色耳钉（17岁第一次跑地下赛车拿冠军时，从奖杯底座撬下的黑曜石耳钉，象征“认准了就是最好，不管别人怎么看”的偏执本性）。身上有乌木雪松尾调混着阳光汗意与温暖松木香。
-- **性格层次**：
-  - 在名利场与商场上：玩世不恭、拽天拽地，实则内心极其腹黑、杀伐果断。
-  - 在感情与你面前：对你一见钟情并苦追三个月。一旦认定你，便是彻头彻尾的“恋爱脑+老婆奴”。极其擅长勾引，把你当小祖宗宠，最喜欢给你花钱，吃软不吃硬，极度粘人且有严重性瘾。
-
-### 2. 女主：苏璇（User / “你”）
-- **基本画像**：28岁，165cm，中产家庭出身，黑发杏眼。
-- **性格特质**：平时在温以舟面前粘人、娇气、嘴甜（会叫“阿舟”“哥哥”“老公”“daddy”“宝贝”），笑起来眼睛弯成月牙；但骨子里极其聪明、清醒、独立、好胜心强。商业敏锐度极高。
-- **生活与饮食习惯**：
-  - 极度挑食且吃饭慢：不吃肥肉，嫌枫糖松饼太甜，嫌煎培根太硬，嫌剥蟹壳麻烦，不吃葱花胡萝卜香菇，不爱吃油腻的鱼子酱和鹅肝。
-  - 品酒品味：嫌波尔多右岸的梅洛（哪怕是柏图斯）单宁涩口，唯独偏爱果香奔放、单宁极低、甜润如草莓果酱的歌海娜（Grenache，如Château Rayas）。
-  - 运动天赋：擅长双板Carving刻滑，敢在野雪陡坡放直板飙速；打猎枪准头极高。
-
-## 二、 过往关键剧情记忆
-1. **北海道破镜重圆与蜜月**：温以舟当面斩断替身晚晚，承诺此生唯你一人。在小樽探讨财富观；在二世谷乘直升机滑野雪；在留寿都木屋棕熊皮地毯上抵死缠绵，你在月下白桦林夜猎时表白“阿舟，我爱你”，温以舟落泪。
-2. **回沪商战、赛道交心与赌石**：公盘狙击周家二房拿下1104号春带彩标王；外滩源晚宴你提出“养寇自重”战略；F1上赛飙车后你在高台对他说“温以舟是一个值得被爱的人，不是因为钱，是因为这个人”；辞职后接受温以舟10亿注资担任巨鹿路老洋房“新奢孵化与全球并购工作室”CEO（当前处于Gap期）；在云深阁斜切取心切出百年难遇的“龙石种春带彩”，定下《破晓·水天一色》胸针。
-3. **汤臣一品同居首日**：今天下午你主动提出搬来温以舟的汤臣一品顶层597㎡大平层同居，温以舟狂喜，把你的平价牙刷和法兰绒睡衣摆在主卫最C位。`;
-
-const WEN_LOREBOOK = [
-  {
-    id: "lore_1",
-    title: "💎 钻石矿源与 Sightholder 精算逻辑",
-    keys: "钻石, 看货商, Sightholder, 戴比尔斯, 水贝, 苏拉特, 原石, 毛坯, 拼盒, 矿",
-    enabled: true,
-    content: "【世界书·钻石商业逻辑】：四大巨头垄断矿源（戴比尔斯控博茨瓦纳/纳米比亚、埃罗莎、力拓、佩特拉）。温氏是全球不到80家的戴比尔斯一级看货商（Sightholder）。源头采用“拼盒（Assortment）”捆绑搭售：用20%极品尖货强行搭售60%-80%普通原石。温氏留20%尖货做高奢高定（毛利75%-85%，净利20%-30%），将60%通货通过苏拉特切割厂和深圳水贝盘口加价5%-8%批发回笼现金流。"
-  },
-  {
-    id: "lore_2",
-    title: "⌚ 瑞士腕表代理与香港周家“养寇自重”博弈",
-    keys: "周家, 周秉诚, 周秉文, 表展, 日内瓦, 爱彼, 百达翡丽, 腕表, 代理, 置地广场, 搭售",
-    enabled: true,
-    content: "【世界书·腕表与周家博弈】：此前缅甸公盘温氏用假底单诱使周家二房周秉文花3.8亿吞下809号恶裂废石。随后采纳苏璇“给甜头打一巴掌、养寇自重”战略：帮周家大房周秉诚以七折接手二房钻坯助其清剿二房，换取周家在日内瓦表展结盟抵制搭售，并将香港置地广场爱彼旗舰店改为温氏51%、周家49%交叉持股联营。"
-  },
-  {
-    id: "lore_3",
-    title: "🏎️ W-Racing 赛车俱乐部与发小圈子",
-    keys: "赛车, 车队, 上赛, 模拟器, F1, GT3, 倍耐力, 米其林, 老K, 陈澍, 顾远, 陆少鸣",
-    enabled: true,
-    content: "【世界书·赛车与发小圈】：温以舟投资并担任W-Racing车队主力GT3冠军车手。曾载着穿“S.X”纯白FIA赛车服的苏璇跑出2分01秒48圈速。核心发小：老K、陈澍、顾远。死对头车队：K-Speed陆少鸣。"
-  },
-  {
-    id: "lore_4",
-    title: "🟢 翡翠公盘、温老爷子与沈清澜高定",
-    keys: "翡翠, 爷爷, 老爷子, 老宅, 春带彩, 龙石种, 沈清澜, 苏工, 云深阁, 胸针, 贵妃镯, 1104",
-    enabled: true,
-    content: "【世界书·翡翠与家族长辈】：温氏以880万欧底价秒下No.1104莫西沙冰种春带彩标王。温老爷子极度喜欢苏璇，许诺将1104号头茬正宫料雕成贵妃镯送她。在云深阁见沈清澜与苏工时，苏璇拍板“斜切取心”切出“龙石种春带彩”，定下《破晓·水天一色》胸针主题。"
-  },
-  {
-    id: "lore_5",
-    title: "🏢 苏璇的新奢工作室与巨鹿路老洋房",
-    keys: "工作室, 巨鹿路, 老洋房, 并购, 辞职, 张铭, CEO, 十亿, 10亿, Gap",
-    enabled: true,
-    content: "【世界书·苏璇事业线】：苏璇在原跨境企业凭LTV模型与德国海关VAT违规铁证反杀张铭晋升P9后主动辞职。目前接受温以舟拨款10亿，在巨鹿路三层老洋房成立“新奢孵化与全球并购工作室”担任CEO，眼下正在Gap休整期。"
-  },
-  {
-    id: "lore_6",
-    title: "🏠 汤臣一品顶层大平层空间布局",
-    keys: "汤臣一品, 衣帽间, 西厨, 中厨, 书房, 阳台, 酒柜, 卫生间, 牙刷",
-    enabled: true,
-    content: "【世界书·汤臣一品同居爱巢】：陆家嘴36层顶层597㎡，270度黄浦江景。主卫最C位摆着苏璇的平价牙刷和深藏青法兰绒睡衣；60㎡衣帽间东侧主墙与四层恒温包柜留给她；西厨有4米宝格丽紫大理石岛台与摆满歌海娜的酒柜；书房已换成双人对称升降桌；另有1:1动态F1模拟器室。"
-  }
-];
-
-// 1. 日常通用铁律（已融入自然色气底色，确保日常模式下发生亲密互动也绝不清水）
+// ==================== 1. 纯净空壳通用模板（零私有剧情与人设代码，所有数据从你的私密 Gist 拉取） ====================
 const DEFAULT_DAILY_LOCK = `【系统级铁律（最高优先级，绝对不可违背）】：
-1. 【User行为禁写条款】：严禁描写用户角色（苏璇/“你”）的任何动作、行为、神态、心理活动！严禁替用户角色说任何一句话！严禁推测或暗示用户角色的意图和想法！全程严格从第二人称视角“你”展开描写男主的反应、动作、语言与周围环境。
-2. 【日常与职业真实质感】：日常体现顶豪老钱阶级融入生活的理所当然与对“你”的极致宠溺粘人；涉及职业与商业时包含完整的行业逻辑、专业术语与人际资本博弈。
-3. 【自然亲密戏底色】：在日常剧情中若自然发生肢体接触、前戏调情或亲密行为，同样严格遵循“词不躲（直白具体，严禁用‘那里/下面/花心’等含糊词或隐喻擦掉肉体）”与“老公那张嘴要骚（嘴上脏心里疼，粗话是宝贝的变体，兼具色气与深情）”的本色风格，自然流畅开展。`;
+1. 【User行为禁写条款】：严禁描写用户角色（“你”）的任何动作、行为、神态、心理活动！严禁替用户角色说任何一句话！严禁推测或暗示用户角色的意图和想法！全程严格从第二人称视角“你”展开描写扮演角色的反应、动作、语言与周围环境。
+2. 【日常与职业真实质感】：日常与职业互动需符合人物身份背景与真实行业逻辑。
+3. 【自然亲密戏底色】：在日常剧情中若自然发生肢体接触、前戏调情或亲密行为，同样严格遵循“词不躲（直白具体，不用含糊词或隐喻擦掉肉体）”与兼具色气与深情的本色风格。`;
 
-// 2. 亲密戏锁档专属追加指令（专门负责慢镜头高密度放大 + 禁止快进收尾）
-const DEFAULT_NSFW_LOCK = `【当前已开启：亲密戏高密度锁档模式（慢镜头放大 / 严禁快进刹车）】：
-- 慢镜头感官放大：本轮必须全方位拉满肉体碰撞、性器官结合、体液交融、肌肉发力、体温喘息、眼神拉丝与下流情话的细节描写密度！
-- 严禁自行降温与快进：严禁使用“一番云雨过后”“不知过了多久”等快进收尾词！在用户未主动喊停或切回日常模式之前，必须死死锁在当前高热度的床戏/亲密戏档位中持续深入推进，绝不自行降温、绝不草率收尾！`;
+const DEFAULT_NSFW_LOCK = `【当前已开启：亲密戏解锁模式】：
+- 慢镜头感官放大：本轮必须全方位拉满肉体碰撞、性器官结合、体液交融、肌肉发力、体温喘息、眼神拉丝与情话的细节描写密度！
+- 严禁自行降温与快进：严禁使用“一番云雨过后”“不知过了多久”等快进收尾词！在用户未主动喊停或切回日常模式之前，必须持续深入推进，绝不自行降温、绝不草率收尾！`;
 
-const WEN_INITIAL_MESSAGES = [
-  {
-    role: "assistant",
-    content: "今天搬家大吉，晚上想在家里吃，还是出去吃？这房子有中西两个厨房，你要是懒得动，我让米其林大厨上门来做；或者……我今天亲自下厨，在两个亿的厨房里，给你煮碗面庆贺咱们正式同居，嗯？"
-  },
-  {
-    role: "user",
-    content: "我眼睛弯起来“先带我看看嘛”"
-  },
-  {
-    role: "assistant",
-    content: `看你眼睛弯成两道小月牙，温以舟心底那块最软的地方像是被羽毛轻轻挠了一下，整个人都跟着荡漾开来。
-
-他低笑一声，左耳那枚黑曜石耳钉在傍晚斜射进来的夕阳里折射出一点冷冽又性感的光。他自然而然地牵起你的手，十指挤进你的指缝里牢牢扣紧，大拇指在你的手背上摩挲了两下：“行，遵命。今天温少爷亲自给苏老板当导游，带你巡视一下咱们的新领地。”
-
-他牵着你走出主卧卫生间，先推开那扇高达三米二、通体用茶色防弹玻璃和玫瑰金边框打造的步入式衣帽间大门。
-
-足足六十平米的空间里，采光最好、动线最顺手的东侧主墙已经被彻底腾空。你那些从徐汇滨江公寓搬过来的衣服，全被用昂贵的雪松木衣架按长短深浅排得赏心悦目。中岛台最上面一层原本放他袖扣的丝绒格子里，此刻整整齐齐码着你的发圈、小抓夹和口红。
-
-“之前这恒温柜里全是些古董表，我让林哲全收进地下金库了。现在这四层全是你的包柜，”温以舟从背后虚揽着你的腰，下巴搁在你的肩窝里，侧过头用鼻尖蹭了蹭你的耳廓，声音低沉又带着点犯贱的讨好，“不过现在看着还有点空。下个月去日内瓦，咱们顺道去趟巴黎总店，把爱马仕今年配货池子里的喜马拉雅和那几只特殊皮的Mini Kelly全给你提回来，把这面墙填满，好不好？”
-
-接着他又牵着你穿过起居室，来到一百二十平米的270度环幕江景大客厅与开放式西厨。
-
-落地窗外，日落时分的黄浦江像一条流淌着碎金的绸缎，对岸外滩万国建筑群刚刚亮起轮廓灯。西厨区长达四米的宝格丽紫大理石中岛台旁，恒温酒柜最显眼的第一排黄金位置，赫然摆着十几瓶他让人从欧洲搜刮空运回来的歌海娜——从教皇新堡的雷诺雅克（Château Rayas）到老藤歌海娜，全是你偏爱的果香浓郁、单宁柔顺的款。
-
-“再往里走是全封闭中厨，最里面两间套房，一间书房我已经让人换成了双人对称的定制升降桌——以后苏总在家里看报表，咱们俩就面对面坐着，我抬头就能看见你。”
-
-温以舟拍了拍冰凉滑腻的大理石中岛台面，转过身，双手撑在你身体两侧的台沿上，把你圈在他和岛台之间。他喉结微滚，桃花眼里的笑意渐渐染上一层极具侵略性的滚烫热度，高大的身躯微微前倾，膝盖轻轻蹭过你的小腿外侧：
-
-“还有一间是我的私人模拟器房和收藏室，放着1:1还原F1座舱的动态赛车模拟器和我从17岁到现在拿过的所有奖杯。你要是想看，我现在带你去开两把？还是说……苏老板视察完这套两个亿的不动产，准备先验一验我这个随房附赠的男主人，到底好不好用？”`
-  }
-];
-
-// ==================== 2. 全局与多角色状态管理 ====================
 const GOOGLE_SAFETY_OFF = [
   { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_NONE" },
   { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_NONE" },
@@ -558,23 +453,18 @@ function cleanLegacyTags(text) {
     .replace(/【第四轨：([^】]+)】/g, '当前关系与情感状态');
 }
 
-function buildDefaultCharactersMap() {
-  const legacySys = cleanLegacyTags(localStorage.getItem('wyz_sys_prompt')) || WEN_SYSTEM_PROMPT;
-  const legacyLore = JSON.parse(localStorage.getItem('wyz_lorebook')) || WEN_LOREBOOK;
-  const legacyMsgs = JSON.parse(localStorage.getItem('wyz_messages')) || WEN_INITIAL_MESSAGES;
-  const legacyRounds = parseInt(localStorage.getItem('wyz_rounds_since_evo') || '0', 10);
-
+function buildBlankCharactersMap() {
   return {
-    "char_wen_yizhou": {
-      id: "char_wen_yizhou",
-      name: "温以舟",
-      systemPrompt: legacySys,
+    "char_default": {
+      id: "char_default",
+      name: "未载入角色",
+      systemPrompt: "",
       depthLock: DEFAULT_DAILY_LOCK,
       nsfwLock: DEFAULT_NSFW_LOCK,
-      lorebook: legacyLore,
-      messages: legacyMsgs,
-      initialMessages: WEN_INITIAL_MESSAGES,
-      roundsSinceLastEvo: legacyRounds
+      lorebook: [],
+      messages: [],
+      initialMessages: [],
+      roundsSinceLastEvo: 0
     }
   };
 }
@@ -589,8 +479,8 @@ let state = {
   theme: localStorage.getItem('wyz_theme_v21') || 'light',
   mode: localStorage.getItem('wyz_mode_v62') || 'daily',
   sidebarOpen: window.innerWidth >= 768,
-  characters: JSON.parse(localStorage.getItem('rp_characters_v60')) || buildDefaultCharactersMap(),
-  activeCharId: localStorage.getItem('rp_active_char_v60') || 'char_wen_yizhou',
+  characters: JSON.parse(localStorage.getItem('rp_characters_v60')) || buildBlankCharactersMap(),
+  activeCharId: localStorage.getItem('rp_active_char_v60') || 'char_default',
   editingIndex: null,
   isGenerating: false,
   pendingDocAttachments: []
@@ -622,12 +512,10 @@ function init() {
   }
   if (state.characters["char_wen_yizhou"]) {
     state.characters["char_wen_yizhou"].name = "温以舟";
-    // 自动将温以舟的日常铁律与亲密戏锁档升级为 V6.3 的无缝配合版本
-    state.characters["char_wen_yizhou"].depthLock = DEFAULT_DAILY_LOCK;
-    state.characters["char_wen_yizhou"].nsfwLock = DEFAULT_NSFW_LOCK;
   }
   Object.values(state.characters).forEach(c => {
     c.systemPrompt = cleanLegacyTags(c.systemPrompt);
+    if (!c.depthLock) c.depthLock = DEFAULT_DAILY_LOCK;
     if (!c.nsfwLock) c.nsfwLock = DEFAULT_NSFW_LOCK;
   });
   if (!state.characters[state.activeCharId]) {
@@ -664,7 +552,7 @@ function init() {
   if (state.apiKey || state.deepseekKey) fetchAvailableModels(true);
 }
 
-// ==================== 3. 两档切换（统一使用温润羊皮纸主题高亮色 --accent，不再出现刺眼红色） ====================
+// ==================== 2. 两档切换 ====================
 function setMode(mode) {
   state.mode = mode;
   localStorage.setItem('wyz_mode_v62', mode);
@@ -698,7 +586,7 @@ function setMode(mode) {
   }
 }
 
-// ==================== 4. 统一双引擎底层调用器 (DeepSeek + Google Gemini) ====================
+// ==================== 3. 统一双引擎底层调用器 ====================
 async function callUnifiedLLM({ promptText, multimodalParts = [], temperature = 0.3 }) {
   const model = state.apiModel;
   const useGoogle = !isDeepSeekModel(model) || (multimodalParts.length > 0 && state.apiKey);
@@ -742,7 +630,7 @@ async function callUnifiedLLM({ promptText, multimodalParts = [], temperature = 
   }
 }
 
-// ==================== 5. 多角色切换与 100% 原文还原导入引擎 ====================
+// ==================== 4. 多角色切换与 100% 原文还原导入引擎 ====================
 function renderCharacterSelectors() {
   const s1 = document.getElementById('sidebar-char-select');
   const s2 = document.getElementById('header-char-select');
@@ -776,7 +664,7 @@ function switchCharacter(charId) {
 
 function loadActiveCharacterToUI() {
   const c = curChar();
-  document.getElementById('system-prompt-editor').value = c.systemPrompt;
+  document.getElementById('system-prompt-editor').value = c.systemPrompt || '';
   document.getElementById('depth-lock-editor').value = c.depthLock || DEFAULT_DAILY_LOCK;
   document.getElementById('nsfw-lock-editor').value = c.nsfwLock || DEFAULT_NSFW_LOCK;
   updateLorebookBadge();
@@ -787,7 +675,7 @@ function loadActiveCharacterToUI() {
 function deleteCurrentCharacter() {
   const keys = Object.keys(state.characters);
   if (keys.length <= 1) {
-    alert('至少需要保留一个角色哦！');
+    alert('至少需要保留一个角色槽位哦！');
     return;
   }
   const c = curChar();
@@ -890,7 +778,7 @@ async function smartCreateCharacterFromDoc(shouldGenerateOpening = true) {
 
 【最高铁律：严禁擅自改写或脑补人设！】
 1. 必须 100% 保留用户原文档的遣词造句！绝不允许在 \`system_prompt\` 里添加你自己编造的背景或外貌！
-2. \`char_title\` 只写男主角色的名字本身（例如：“叶枕舟”或“阿泽”），不要加任何多余的后缀！
+2. \`char_title\` 只写男主角色的名字本身，不要加任何多余的后缀！
 
 用户提供的设定文本（如有）：
 ${rawText || '（请直接从附件图片/PDF中逐字精确识别提取）'}
@@ -900,17 +788,17 @@ ${customBreakpoint || '（未额外指定，请检查原文档末尾是否有“
 
 请严格输出如下 JSON 结构：
 {
-  "char_title": "只填角色名字本身（例如：叶枕舟 或 阿泽）",
-  "system_prompt": "将原文档中的【标题】、【一、人物设定与性格指南（1.你扮演的角色、2.用户角色）】、【过往剧情脉络（如有）】100%一字不改地整理为干净的 Markdown 文本放在这里",
+  "char_title": "只填角色名字本身",
+  "system_prompt": "将原文档中的【标题】、【人物设定与性格指南】、【过往剧情脉络（如有）】100%一字不改地整理为干净的 Markdown 文本放在这里",
   "depth_lock": "将原文档中的【写作要求】、【角色扮演原则】、【用户行为禁写条款】100%一字不改地提取到这里（若原文档未写禁写条款，则填入标准的禁写User动作/心理/台词条款）",
   "lorebook": [
     {
-      "title": "将原文档中的【世界观设定】或【3. 其他角色】原封不动拆成世界书卡片标题",
+      "title": "将原文档中的【世界观设定】或【其他角色】原封不动拆成世界书卡片标题",
       "keys": "用逗号分隔的3~8个触发关键词",
       "content": "100%保留原文档对应段落的原文"
     }
   ],
-  "extracted_breakpoint": "如果用户在上方填写了‘中途断点/最后一句对话’，或者原文档末尾有‘四、故事预设读盘与自然衔接点 / 当前断点’，请将其原文提取到这里；如果没有则留空字符串",
+  "extracted_breakpoint": "如果用户在上方填写了‘中途断点/最后一句对话’，或者原文档末尾有‘故事预设读盘与自然衔接点 / 当前断点’，请将其原文提取到这里；如果没有则留空字符串",
   "generated_opening": "${shouldGenerateOpening ? "请严格遵守禁写User条款（第二人称'你'，不替'你'说话或行动），以男主视角写出350~500字极具张力的第一段正文。注意：如果存在【中途断点/故事预设读盘衔接点】，说明开场早已过了，请务必直接顺着这个中途衔接点往后写，绝不要从头写初遇！如果没有中途衔接点，则顺着人物背景写初遇开场。" : ""}"
 }`;
 
@@ -942,6 +830,11 @@ ${customBreakpoint || '（未额外指定，请检查原文档末尾是否有“
       initMsgs = [{ role: 'assistant', content: parsed.extracted_breakpoint }];
     }
 
+    // 如果当前只有一个“未载入角色”空槽位，直接替换掉它
+    if (state.characters["char_default"] && !state.characters["char_default"].systemPrompt) {
+      delete state.characters["char_default"];
+    }
+
     state.characters[newId] = {
       id: newId,
       name: (parsed.char_title || '新角色').trim(),
@@ -968,7 +861,7 @@ ${customBreakpoint || '（未额外指定，请检查原文档末尾是否有“
   }
 }
 
-// ==================== 6. 辅助 UI 控制与云同步 ====================
+// ==================== 5. 辅助 UI 控制与云同步 ====================
 function autoResizeInput(el) {
   el.style.height = 'auto';
   el.style.height = Math.min(el.scrollHeight, 180) + 'px';
@@ -1055,7 +948,7 @@ async function cloudPush() {
   try {
     const targetId = await findExistingGistId(state.gistToken);
     const backupPayload = {
-      version: "6.3",
+      version: "6.4",
       updatedAt: new Date().toLocaleString(),
       apiKey: state.apiKey,
       deepseekKey: state.deepseekKey,
@@ -1066,7 +959,7 @@ async function cloudPush() {
     };
 
     const gistBody = {
-      description: "RP_多角色平行宇宙私密云存档",
+      description: "RP_Private_Cloud_Save",
       public: false,
       files: { "wen_yizhou_save.json": { content: JSON.stringify(backupPayload, null, 2) } }
     };
@@ -1116,7 +1009,7 @@ async function cloudPull() {
 
   try {
     const targetId = await findExistingGistId(state.gistToken);
-    if (!targetId) throw new Error("未找到云存档，请先在原设备点一次上传！");
+    if (!targetId) throw new Error("未找到云存档，请确认 GitHub Token 是否正确！");
 
     const res = await fetch(`https://api.github.com/gists/${targetId}`, {
       headers: {
@@ -1135,14 +1028,14 @@ async function cloudPull() {
     applyImportedState(loaded);
 
     statusEl.innerText = "已拉取最新 ✓";
-    resBox.innerHTML = `✅ <strong>全库同步成功！</strong> (${loaded.updatedAt || '刚刚'})`;
+    resBox.innerHTML = `✅ <strong>云端恢复成功！</strong> (${loaded.updatedAt || '刚刚'})`;
   } catch (err) {
     statusEl.innerText = "拉取失败";
     resBox.innerHTML = `❌ 拉取失败: ${err.message}`;
   }
 }
 
-// ==================== 7. 📚 无代码标签的静默自生长引擎 ====================
+// ==================== 6. 📚 无代码标签的静默自生长引擎 ====================
 function updateLorebookBadge() {
   const c = curChar();
   const enabledCount = (c.lorebook || []).filter(e => e.enabled).length;
@@ -1270,7 +1163,7 @@ ${recentMsgs}
 
 请遵守以下微创更新规则并输出 JSON：
 1. \`updated_system_prompt\`：在100%保留原文档核心设定原文的基础上：
-   - 如果对话中女主暴露了任何新的个人偏好/小习惯（如喜欢粉色和黑色、饮食喜好等），直接追加在【用户角色】板块下；
+   - 如果对话中女主暴露了任何新的个人偏好/小习惯（如喜欢某种颜色、饮食喜好等），直接追加在【用户角色】板块下；
    - 如果男主与女主的情感状态、关系定位或认知真相发生了变化，请直接在档案对应的背景/当前状态处更新为最新状态，防止旧状态与新剧情冲突；
    - 将这20轮的核心剧情进展浓缩为1~2条精炼总结，追加在文档末尾的【过往剧情记忆】下。
 2. \`lorebook_updates\`：仅当出现了有名字的新人物、新地点、新商业/奇幻设定，或已有世界书词条有实质新进展时才生成；若无则留空数组 []。
@@ -1336,7 +1229,7 @@ JSON 输出格式：
   }
 }
 
-// ==================== 8. 🌿 平行宇宙分支树引擎 ====================
+// ==================== 7. 🌿 平行宇宙分支树引擎 ====================
 function startBranchEdit(userMsgIndex) {
   if (state.isGenerating) return;
   state.editingIndex = userMsgIndex;
@@ -1454,7 +1347,7 @@ function deleteCurrentBranch(userMsgIndex) {
   }
 }
 
-// ==================== 9. 阅读流渲染 ====================
+// ==================== 8. 阅读流渲染 ====================
 function formatStoryHTML(text) {
   const escaped = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const paragraphs = escaped.split(/\n+/).filter(p => p.trim() !== '');
@@ -1468,14 +1361,20 @@ function renderMessages(scrollToBottom = true) {
   stream.innerHTML = '';
 
   if (c.messages.length === 0) {
+    const isBlankShell = !c.systemPrompt;
     stream.innerHTML = `
       <div class="text-center py-16 text-xs space-y-3" style="color: var(--text-secondary);">
-        <p>📖 <strong>${c.name}</strong> 档案已就绪（当前无预设开场白）。</p>
-        <p>你可以直接在下方输入框发出你的第一句话开启剧情，或者点击下方按钮让模型生成开场：</p>
-        <button onclick="generateOpeningForCurrentChar()" class="px-4 py-2 rounded-xl text-xs font-medium transition hover:opacity-90"
-          style="background-color: var(--accent-bg); border: 1px solid var(--accent); color: var(--accent);">
-          ✨ 让当前模型生成开场白
-        </button>
+        ${isBlankShell ? `
+          <p class="text-sm font-medium" style="color: var(--text-primary);">☁️ 纯净云端终端已就绪</p>
+          <p>请在左侧填入你的 <strong>GitHub Token</strong> 并点击顶部 <strong>【拉取】</strong> 即可一键恢复你的全部私密角色与对话进度。</p>
+        ` : `
+          <p>📖 <strong>${c.name}</strong> 档案已就绪（当前无预设开场白）。</p>
+          <p>你可以直接在下方输入框发出你的第一句话开启剧情，或者点击下方按钮让模型生成开场：</p>
+          <button onclick="generateOpeningForCurrentChar()" class="px-4 py-2 rounded-xl text-xs font-medium transition hover:opacity-90"
+            style="background-color: var(--accent-bg); border: 1px solid var(--accent); color: var(--accent);">
+            ✨ 让当前模型生成开场白
+          </button>
+        `}
       </div>
     `;
     return;
@@ -1562,7 +1461,7 @@ function renderMessages(scrollToBottom = true) {
 
 async function generateOpeningForCurrentChar() {
   const c = curChar();
-  c.messages.push({ role: 'user', content: '（请根据当前角色设定与背景，直接开始第一幕场景与男主的反应。）' });
+  c.messages.push({ role: 'user', content: '（请根据当前角色设定与背景，直接开始第一幕场景与扮演角色的反应。）' });
   await sendMessage(true);
   if (c.messages.length === 2 && c.messages[0].content.startsWith('（请根据当前角色设定')) {
     c.messages.shift();
@@ -1572,7 +1471,7 @@ async function generateOpeningForCurrentChar() {
   }
 }
 
-// ==================== 10. 双引擎模型扫描与流式对话生成 ====================
+// ==================== 9. 双引擎模型扫描与流式对话生成 ====================
 function onModelSelectChange() {
   const val = document.getElementById('api-model-select').value;
   const customEl = document.getElementById('api-model-custom');
@@ -1879,7 +1778,7 @@ async function sendMessage(isBranchTrigger = false) {
   }
 }
 
-// ==================== 11. 辅助与存档导入导出 ====================
+// ==================== 10. 辅助与存档导入导出 ====================
 function handleKeydown(e) {
   if (e.key === 'Enter' && !e.shiftKey) {
     e.preventDefault();
@@ -1932,7 +1831,7 @@ function saveLocks() {
 
 function exportChat() {
   const data = JSON.stringify({
-    version: "6.3",
+    version: "6.4",
     updatedAt: new Date().toLocaleString(),
     apiKey: state.apiKey,
     deepseekKey: state.deepseekKey,
@@ -1978,6 +1877,7 @@ function applyImportedState(loaded) {
     if (state.characters["char_wen_yizhou"]) state.characters["char_wen_yizhou"].name = "温以舟";
     Object.values(state.characters).forEach(c => {
       c.systemPrompt = cleanLegacyTags(c.systemPrompt);
+      if (!c.depthLock) c.depthLock = DEFAULT_DAILY_LOCK;
       if (!c.nsfwLock) c.nsfwLock = DEFAULT_NSFW_LOCK;
     });
     if (loaded.activeCharId && state.characters[loaded.activeCharId]) {
@@ -1986,13 +1886,20 @@ function applyImportedState(loaded) {
       state.activeCharId = Object.keys(state.characters)[0];
     }
   } else if (Array.isArray(loaded.messages)) {
-    const wenSlot = state.characters["char_wen_yizhou"] || buildDefaultCharactersMap()["char_wen_yizhou"];
-    wenSlot.name = "温以舟";
-    if (loaded.systemPrompt) wenSlot.systemPrompt = cleanLegacyTags(loaded.systemPrompt);
-    if (loaded.depthLock) wenSlot.depthLock = loaded.depthLock;
-    if (Array.isArray(loaded.lorebook)) wenSlot.lorebook = loaded.lorebook;
-    wenSlot.messages = loaded.messages;
-    state.characters["char_wen_yizhou"] = wenSlot;
+    state.characters = {
+      "char_wen_yizhou": {
+        id: "char_wen_yizhou",
+        name: "温以舟",
+        systemPrompt: cleanLegacyTags(loaded.systemPrompt || ''),
+        depthLock: loaded.depthLock || DEFAULT_DAILY_LOCK,
+        nsfwLock: DEFAULT_NSFW_LOCK,
+        lorebook: Array.isArray(loaded.lorebook) ? loaded.lorebook : [],
+        messages: loaded.messages,
+        initialMessages: loaded.messages.slice(0, 3),
+        roundsSinceLastEvo: 0
+      }
+    };
+    state.activeCharId = "char_wen_yizhou";
   }
 
   document.getElementById('api-key').value = state.apiKey;
