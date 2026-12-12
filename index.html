@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#f6f4f0">
-  <title>Reader Terminal</title>
+  <title>Reader Terminal · 长文版</title>
   <!-- 本地界面样式。保留原有类名，无需连接第三方 CDN。 -->
   <style>
     *,::before,::after{box-sizing:border-box;border:0 solid #e5e7eb}
@@ -181,7 +181,23 @@ SOFTWARE.
     ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
     .request-note { padding: 12px 14px; border:1px solid var(--border-subtle); border-radius:12px; font-size:13px; line-height:1.65; color:var(--text-secondary); background:var(--bg-card); }
     .request-note button { color:var(--accent); margin:4px 12px 0 0; font-weight:500; }
+    .branch-nav { border-top:1px solid var(--border-subtle); padding-top:8px; margin-top:10px; display:flex; align-items:center; gap:6px; flex-wrap:wrap; color:var(--accent); font-size:12px; }
+    .branch-nav button,.branch-nav select,#stop-generation { min-height:32px; border:1px solid var(--border-subtle); border-radius:9px; padding:4px 9px; background:var(--bg-card); color:var(--accent); }
+    .branch-nav button { min-width:34px; font-size:18px; line-height:1; }
+    .branch-nav button:disabled { opacity:0.3; }
+    .branch-nav select { max-width:100%; font:inherit; }
+    .branch-nav button.branch-action { font-size:12px; border:0; padding:4px 6px; background:none; }
+    .branch-nav button.branch-action:last-child { color:var(--text-secondary); }
+    #stop-generation { margin-left:auto; font-size:12px; font-weight:500; }
+    @media(max-width:450px) { #mode-daily,#mode-nsfw { padding:4px 8px; font-size:11px; } #stop-generation { padding:4px 7px; font-size:11px; } }
     #sidebar select { text-overflow: ellipsis; }
+    #long-settings summary { cursor:pointer; color:var(--accent); font-size:12px; padding:4px 0; }
+    #long-settings label { display:block; font-size:11px; margin:5px 0 3px; color:var(--text-secondary); }
+    #long-settings select { width:100%; border-radius:8px; background:var(--bg-card); border:1px solid var(--border-subtle); padding:6px; font-size:12px; }
+    #long-settings p { margin-top:5px; }
+    #usage-note { white-space:pre-line; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+    .request-note .continue-btn { color:var(--bg-card); background:var(--accent); border-radius:8px; padding:7px 12px; margin-top:9px; }
+    .request-note .keep-btn { padding:7px 0; }
     #sidebar .model-hint { font-size:11px; line-height:1.55; color:var(--text-secondary); }
     #chat-container { overflow-anchor:none; }
     .reading-column { max-width: 740px; margin: 0 auto; }
@@ -298,6 +314,26 @@ SOFTWARE.
             class="w-full" style="accent-color: var(--accent);" oninput="document.getElementById('temp-val').innerText=this.value" />
         </div>
 
+        <details id="long-settings" open>
+          <summary>长文设置</summary>
+          <label for="story-budget">单次生成上限（Token）</label>
+          <select id="story-budget" onchange="saveWritingOptions()">
+            <option value="auto">自动（推荐）</option>
+            <option value="8192">8,192</option>
+            <option value="16384">16,384</option>
+            <option value="32768">32,768</option>
+            <option value="65536">65,536</option>
+          </select>
+          <p id="budget-note" class="model-hint"></p>
+          <label for="story-window">随本轮发送的对话记录</label>
+          <select id="story-window" onchange="saveWritingOptions()">
+            <option value="100">最近 50 轮（默认）</option>
+            <option value="40">最近 20 轮</option>
+            <option value="12">最近 6 轮</option>
+          </select>
+          <p class="model-hint">只调整发给模型的历史范围，保留存档、人设和长期记忆。</p>
+          <p id="usage-note" class="model-hint" aria-live="polite"></p>
+        </details>
         <div class="flex gap-2 pt-1">
           <button onclick="saveConfig()" class="flex-1 py-1.5 rounded-lg text-xs font-medium transition hover:opacity-80"
             style="background-color: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-primary);">保存配置</button>
@@ -336,8 +372,8 @@ SOFTWARE.
       <!-- 3. 当前角色专属记忆与世界书 -->
       <div class="p-4 space-y-2">
         <div class="flex items-center justify-between mb-1">
-          <span class="text-xs font-medium" style="color: var(--text-secondary);">50轮原文窗口 · 每20轮静默总结</span>
-          <span id="silent-evo-status" class="text-[10px]" style="color: var(--accent);">距下次: 20轮</span>
+          <span class="text-xs font-medium" style="color: var(--text-secondary);">原文窗口可调 · 每50轮总结</span>
+          <span id="silent-evo-status" class="text-[10px]" style="color: var(--accent);">距下次: 50轮</span>
         </div>
         <button onclick="openLorebookModal()" class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition hover:opacity-80"
           style="background-color: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-primary);">
@@ -428,6 +464,7 @@ SOFTWARE.
           <button onclick="setMode('nsfw')" id="mode-nsfw" class="px-3.5 py-1 rounded-full text-xs font-medium transition flex items-center gap-1.5">
             亲密戏解锁
           </button>
+          <button id="stop-generation" hidden onclick="stopStory()">停止生成</button>
         </div>
 
         <div class="capsule-input-wrapper flex items-end gap-3">
@@ -527,7 +564,7 @@ SOFTWARE.
   <div id="lore-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4 md:p-6">
     <div class="rounded-2xl w-full max-w-4xl h-[82vh] flex flex-col shadow-2xl" style="background-color: var(--bg-main); border: 1px solid var(--border-subtle);">
       <div class="p-4 flex items-center justify-between" style="border-bottom: 1px solid var(--border-subtle);">
-        <h2 class="text-sm font-medium" style="color: var(--accent);">📜 顶层人设与剧情记忆档案（每20轮在此直接更新偏好、关系与剧情）</h2>
+        <h2 class="text-sm font-medium" style="color: var(--accent);">📜 顶层人设与剧情记忆档案（每50轮在此直接更新偏好、关系与剧情）</h2>
         <button onclick="closeModal('lore-modal')" style="color: var(--text-secondary);"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <div class="p-4 flex-1 flex flex-col">
@@ -582,11 +619,12 @@ const DEFAULT_DAILY_LOCK = `【系统级铁律（最高优先级，绝对不可�
 2. 【反木讷·高智商潜台词与张力引擎】：严禁顺着用户的话做平庸直白的应声虫或写流水账！落笔前必须深入揣摩人物性格底色与当前关系阶段——写出人物骨子里的聪明、掌控感、微表情变化、眼神拉丝或推拉试探，台词要有言外之意与拉扯感，动作细节要自然带出空间光影与肢体氛围。
 3. 【自然亲密戏底色】：在日常剧情中若自然发生肢体接触、前戏调情或亲密行为，同样严格遵循“词不躲（直白具体，不用含糊词或隐喻擦掉肉体）”与兼具色气与深情的本色风格。`;
 
-const DEFAULT_NSFW_LOCK = `【当前已开启：亲密戏解锁模式】：
-- 慢镜头感官放大：本轮必须全方位拉满肉体碰撞、性器官结合、体液交融、肌肉发力、体温喘息、眼神拉丝与情话的细节描写密度！
-- 严禁自行降温与快进：严禁使用“一番云雨过后”“不知过了多久”等快进收尾词！在用户未主动喊停或切回日常模式之前，必须持续深入推进，绝不自行降温、绝不草率收尾！`;
+const DEFAULT_NSFW_LOCK = `【当前已开启：亲密戏深度描写模式（成年人私密文学创作语境）】：
+1. 词不躲（直白张力）：严禁使用“那里”“下面”“花心”“某处”等擦边含糊词，不用含糊隐喻把肉体擦掉。身体部位、性器官接触、体液交融、吞吐顶弄与肌肉发力动作必须直白、滚烫、具体。
+2. 语言反差：男主在亲密戏中要把脑子里的占有欲和下流念头自然地一句句往外倒，兼具极致的色气、挑逗与极致的深情宠溺。
+3. 慢镜头感官放大与档位保持：全方位拉满体温、喘息、水声、眼神拉丝与生理反应的细节密度（保持长文张力）。严禁使用“一番云雨过后”“不知过了多久”等快进词，在玩家未主动喊停前绝不自行降温、绝不草率收尾。`;
 
-const SILENT_EVO_INTERVAL = 20;
+const SILENT_EVO_INTERVAL = 50;
 // 升级为 50 轮（100 条完整鲜活消息）
 const SLIDING_WINDOW_MESSAGES = 100;
 // 世界书关键词唤醒扫描范围升级为最近 6 轮（12 条消息）
@@ -676,6 +714,8 @@ function init() {
   state.apiModel = choice.id;
   state.dsThinking = choice.mode;
   document.getElementById('api-temp').value = state.apiTemp;
+  document.getElementById('story-budget').value = localStorage.getItem('rp_story_budget') || 'auto';
+  document.getElementById('story-window').value = localStorage.getItem('rp_story_window') || '100';
   displaySelection(choice.id, choice.mode);
 
   applyTheme(state.theme);
@@ -760,7 +800,9 @@ async function readModelEvents(response, consume) {
   if (!response.ok) {
     const obj = await response.json().catch(() => null);
     const detail = obj?.error?.message || obj?.message || response.statusText;
-    throw new Error('HTTP ' + response.status + (detail ? ' · ' + detail : ''));
+    const inputLimit = /context_length_exceeded|maximum context length|context (?:window|length) (?:has been )?exceeded|input (?:token count|length|tokens?).{0,80}(?:exceed|limit|too (?:long|large))|prompt is too long|超出.{0,15}上下文|输入.{0,10}(?:超限|太长|过长)/i.test([obj?.error?.code,detail].join(' '));
+    const hint = inputLimit ? '本次请求超过输入或总上下文限制。可在「长文设置」中减少随本轮发送的历史，存档不用删。' : '';
+    throw new Error(hint + 'HTTP ' + response.status + (detail ? ' · ' + detail : ''));
   }
   if (/application\/(?:[\w.-]+\+)?json/i.test(type) || !response.body?.getReader) {
     consume(asJSON(await response.text()));
@@ -819,10 +861,49 @@ async function readModelEvents(response, consume) {
   }
 }
 
+// 生成额度和历史范围独立。仅对创作正文使用自选额度，模型未列明额度时不猜测其上限。
+const modelOutputLimits = new Map();
+function storyBudget(model) {
+  const value = Number(document.getElementById('story-budget').value);
+  if (![8192,16384,32768,65536].includes(value)) return null;
+  return Math.min(value, modelOutputLimits.get(model) || value);
+}
+
+function historyWindow() {
+  const count = Number(document.getElementById('story-window').value);
+  return [12,40,100].includes(count) ? count : SLIDING_WINDOW_MESSAGES;
+}
+
+function showBudget() {
+  const model = getCurrentModel();
+  const cap = storyBudget(model);
+  const hint = cap ? '单次最多 ' + cap.toLocaleString('en-US') + ' Token，受模型限制。' : '跟随模型默认上限。';
+  document.getElementById('budget-note').textContent = hint + '思考可能占用额度。上限不等于字数，长回复可能增加费用。';
+}
+
+function saveWritingOptions() {
+  localStorage.setItem('rp_story_budget', document.getElementById('story-budget').value);
+  localStorage.setItem('rp_story_window', String(historyWindow()));
+  showBudget();
+}
+
+function showStoryUsage(actual, usage, ds, reason, cap, count) {
+  const stats = ds
+    ? [['输入', usage.prompt_tokens], ['生成合计', usage.completion_tokens], ['其中思考', usage.completion_tokens_details?.reasoning_tokens]]
+    : [['输入', usage.promptTokenCount], ['思考', usage.thoughtsTokenCount], ['回复', usage.candidatesTokenCount]];
+  const fields = stats.filter(([,v]) => Number.isFinite(v)).map(([key,v]) => key + ' ' + v.toLocaleString('en-US'));
+  const lines = ['上次生成 · ' + actual, (reason || '结束') + ' · 返回 ' + count.toLocaleString('en-US') + ' 个字符'];
+  if (fields.length) lines.push('Token · ' + fields.join(' / '));
+  if (cap) lines.push('本次设置上限 · ' + cap.toLocaleString('en-US') + ' Token');
+  document.getElementById('usage-note').textContent = lines.join('\n');
+}
+
 function finishProblem(code) {
   switch (String(code).toLowerCase()) {
     case '': case 'stop': case 'finish_reason_unspecified': return '';
-    case 'length': case 'max_tokens': return '生成达到长度上限，可缩短上下文或本轮要求。';
+    case 'max_tokens': return '本次生成已用完输出额度，思考也可能占用额度。';
+    case 'length': return '服务端因长度限制停止。可能是单次输出或总上下文触顶。';
+    case 'manual_stop': return '已停止生成。';
     case 'aborted': return '服务端中断了本次生成。';
     case 'insufficient_system_resource': return '服务端资源不足，请稍后重试。';
     case 'tool_calls': case 'unexpected_tool_call': return '模型请求了工具调用，当前页面只接收文字。';
@@ -833,11 +914,13 @@ function finishProblem(code) {
 }
 
 async function requestModel({messages, system = '', attachments = [], temperature = 0.3,
-                             stream = false, onText = () => {}, onThinking = () => {}}) {
+                             stream = false, story = false, signal, onText = () => {}, onThinking = () => {}}) {
   const {id: model, mode} = normalizeSelection(state.apiModel, state.dsThinking);
   const ds = isDeepSeekModel(model);
   if (!state.apiModel || !/^[A-Za-z0-9_.-]+$/.test(model)) throw new Error('请选择模型或填写有效的模型名。');
   if (!(ds ? state.deepseekKey : state.apiKey)) throw new Error('请先填写 ' + (ds ? 'DeepSeek' : 'Google') + ' API Key。');
+  // 后台整理与测试仍有独立额度，且不接受残缺的 JSON。
+  const cap = story ? storyBudget(model) : Math.min(8192, modelOutputLimits.get(model) || 8192);
   let url, body;
   const headers = { 'Content-Type': 'application/json' };
   if (ds) {
@@ -849,28 +932,40 @@ async function requestModel({messages, system = '', attachments = [], temperatur
       thinking: { type: mode }
     };
     if (mode === 'disabled') body.temperature = temperature;
-    if (!stream) body.max_tokens = 8192;
+    if (cap) body.max_tokens = cap;
   } else {
     url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model +
           (stream ? ':streamGenerateContent?alt=sse' : ':generateContent');
     headers['x-goog-api-key'] = state.apiKey;
-    body = {
+body = {
       contents: messages.map(({role, content}, i) => ({
         role: role === 'assistant' ? 'model' : 'user',
         parts: [...(i === messages.length - 1 ? attachments : []), {text: content}]
       })),
-      generationConfig: {maxOutputTokens: 8192}
+      safetySettings: [
+        { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_NONE" },
+        { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_NONE" },
+        { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_NONE" },
+        { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_NONE" },
+        { category: "HARM_CATEGORY_CIVIC_INTEGRITY", threshold: "BLOCK_NONE" }
+      ],
+      generationConfig: {}
     };
+    if (cap) body.generationConfig.maxOutputTokens = cap;
     if (!providerTemperature(model)) body.generationConfig.temperature = temperature;
     if (system) body.systemInstruction = {parts: [{text: system}]};
   }
-  const response = await fetch(url, {method: 'POST', headers, body: JSON.stringify(body)});
+  const response = await fetch(url, {method: 'POST', headers, body: JSON.stringify(body), signal});
   let text = '', reason = '', thought = false, received = false, actual = model;
+  const usage = {};
+  let blocked = false;
   function consume(data) {
+    if (signal?.aborted) return;
     if (Array.isArray(data)) { data.forEach(consume); return; }
     if (data?.error) throw new Error(data.error.message || String(data.error.status || data.error.code || data.error));
     if (data?.promptFeedback?.blockReason) throw new Error('输入未获服务端接受（' + data.promptFeedback.blockReason + '）。');
     actual = data?.modelVersion || data?.model || actual;
+    Object.assign(usage, (ds ? data?.usage : data?.usageMetadata) || {});
     let delta = '';
     if (ds) {
       const choice = data?.choices?.[0];
@@ -879,13 +974,14 @@ async function requestModel({messages, system = '', attachments = [], temperatur
       const part = choice.delta || choice.message || {};
       reason = choice.finish_reason || reason;
       if (part.reasoning_content) thought = true;
-      if (part.refusal) reason = 'refusal';
+      if (part.refusal || choice.finish_reason === 'content_filter') blocked = true;
       if (typeof part.content === 'string') delta = part.content;
     } else {
       const candidate = data?.candidates?.[0];
       if (!candidate) return;
       received = true;
       reason = candidate.finishReason || reason;
+      if (/^(SAFETY|RECITATION|PROHIBITED_CONTENT|BLOCKLIST|SPII)$/i.test(reason)) blocked = true;
       for (const part of (candidate.content?.parts || [])) {
         if (part.thought) { thought = true; continue; }
         if (typeof part.text === 'string') delta += part.text;
@@ -895,8 +991,22 @@ async function requestModel({messages, system = '', attachments = [], temperatur
     else if (!text && thought) onThinking();
   }
   const completed = await readModelEvents(response, consume);
+  if (signal?.aborted) throw new Error('已停止生成。');
+  if (blocked && !/^(content_filter|SAFETY|RECITATION|PROHIBITED_CONTENT|BLOCKLIST|SPII)$/i.test(reason)) reason = 'refusal';
+  if (story) showStoryUsage(actual, usage, ds, reason, cap, Array.from(text.trim()).length);
+  const limited = /^(length|max_tokens)$/i.test(reason);
+  if (limited && story && text.trim() && !blocked) {
+    // 仅将因长度截断的小说正文交给读者决定是否续写。拒绝与格式错误不走此路径。
+    return {text, actual, interrupted: reason};
+  }
   const problem = finishProblem(reason);
-  if (problem) throw new Error(problem + '（' + reason + '）');
+  if (problem) {
+    let hint = '';
+    if (limited && story && !text.trim()) {
+      hint = ' 未收到可保存的正文。' + (cap && cap < 65536 ? '可在「长文设置」调大单次上限，再重试本轮。' : '可调整本轮要求后重试。');
+    } else if (limited && !story) hint = ' 本次结果不完整，未写入剧情。';
+    throw new Error(problem + '（' + reason + '）' + hint);
+  }
   if (!text.trim()) {
     const why = thought ? '只收到了思考片段，没有收到正文。' :
       received ? '服务端返回的正文为空。' : '未收到可读取的回复数据。';
@@ -905,7 +1015,7 @@ async function requestModel({messages, system = '', attachments = [], temperatur
   if (stream && !completed && (!reason || reason === 'FINISH_REASON_UNSPECIFIED')) {
     throw new Error('回复流提前中断，未收到结束标记，残缺内容未计入剧情。');
   }
-  return {text: text.trim(), actual};
+  return {text: story ? text : text.trim(), actual};
 }
 
 async function callUnifiedLLM({ promptText, multimodalParts = [], temperature = 0.3 }) {
@@ -1431,6 +1541,10 @@ function getTriggeredLoreEntries(validMessages) {
 async function triggerSilentEvolution(isManual = false) {
   const c = curChar();
   if (isManual) saveConfig();
+  if (c.messages.at(-1)?.interrupted) {
+    if (isManual) alert('这一轮还没写完，请先续写或选择「到这里结束」。');
+    return;
+  }
   const successful = storyHistory(c.messages);
   const endMessage = successful.at(-1);
   const oldPrompt = c.systemPrompt;
@@ -1440,7 +1554,7 @@ async function triggerSilentEvolution(isManual = false) {
   const statusEl = document.getElementById('silent-evo-status');
   if (statusEl) statusEl.innerText = "后台静默更新中...";
 
-  const recentMsgs = successful.slice(-40).map(m => `${m.role === 'assistant' ? '男主' : '你(女主)'}：${m.content}`).join('\n\n');
+  const recentMsgs = successful.slice(-100).map(m => `${m.role === 'assistant' ? '男主' : '你(女主)'}：${m.content}`).join('\n\n');
   const existingLoreSummary = (c.lorebook || []).map(e => `- 标题: "${e.title}" | 关键词: "${e.keys}"`).join('\n');
 
   const evoPrompt = `你是一个后台静默运行的“顶层人设档案与世界书维护管家”。请阅读【当前顶层人设档案】与【最近对话记录】，在不破坏用户原始设定文风的前提下，直接在顶层人设档案上做微创更新，并同步更新世界书。请严格只输出 JSON 格式（不要输出任何额外解释）：
@@ -1590,11 +1704,44 @@ async function submitNewBranch(userMsgIndex) {
   await sendMessage(true);
 }
 
+function branchControls(msg, index, footer = false) {
+  if (msg?.role !== 'user') return '';
+  const branches = msg.branches;
+  if (!Array.isArray(branches) || branches.length < 2) return '';
+  const active = Number.isInteger(msg.branchIndex) ? msg.branchIndex : 0;
+  const options = branches.map((branch, i) => {
+    const tail = i === active ? curChar().messages[index + 1] : branch.tailMessages?.[0];
+    const status = !tail || tail.role !== 'assistant' || isLegacyFailure(tail)
+      ? (i === active && state.isGenerating && !tail ? ' · 生成中' : ' · 待回复')
+      : tail.interrupted ? ' · 可续写' : '';
+    return '<option value="' + i + '"' + (i === active ? ' selected' : '') + '>分支 ' + (i+1) + ' / ' + branches.length + status + '</option>';
+  }).join('');
+  const actions = footer && !state.isGenerating ? `
+    <button type="button" class="branch-action" onclick="startBranchEdit(${index})">再探新分支</button>
+    <button type="button" class="branch-action" onclick="deleteCurrentBranch(${index})">删除此分支</button>` : '';
+  return `<nav class="branch-nav" aria-label="${footer ? '回复下方的分支' : '平行分支'}">
+    <button type="button" aria-label="上一个分支" onclick="switchUserBranch(${index}, -1)" ${active<=0 ? 'disabled':''}>‹</button>
+    <select aria-label="选择分支" onchange="const delta=Number(this.value)-${active};this.value='${active}';switchUserBranch(${index},delta)">${options}</select>
+    <button type="button" aria-label="下一个分支" onclick="switchUserBranch(${index}, 1)" ${active>=branches.length-1 ? 'disabled':''}>›</button>
+    ${actions}
+  </nav>`;
+}
+
 function switchUserBranch(userMsgIndex, dir) {
-  if (state.isGenerating) return;
+  if (!Number.isInteger(dir) || !dir) return;
+  if (state.isGenerating) {
+    if (activeStory && confirm('停止当前生成并切换分支？已收到的正文会留在当前分支。')) {
+      activeStory.switchAfter = {userMsgIndex, dir};
+      stopStory();
+    }
+    return;
+  }
   const c = curChar();
   const userMsg = c.messages[userMsgIndex];
-  if (!userMsg || !Array.isArray(userMsg.branches)) return;
+  if (!userMsg || userMsg.role !== 'user' || !Array.isArray(userMsg.branches) || userMsg.branches.length < 2) return;
+  if (!Number.isInteger(userMsg.branchIndex)) userMsg.branchIndex = 0;
+  if (!userMsg.branches[userMsg.branchIndex] || !userMsg.branches[userMsg.branchIndex+dir]) return;
+  state.editingIndex = null;
 
   const currentTail = c.messages.slice(userMsgIndex + 1);
   userMsg.branches[userMsg.branchIndex].userContent = userMsg.content;
@@ -1609,11 +1756,15 @@ function switchUserBranch(userMsgIndex, dir) {
 
   c.messages = [
     ...c.messages.slice(0, userMsgIndex + 1),
-    ...JSON.parse(JSON.stringify(targetBranch.tailMessages || []))
+    ...(targetBranch.tailMessages || [])
   ];
+  // 活动分支的正文由 messages 保存，切走时再归档，避免长文被嵌套重复保存。
+  targetBranch.tailMessages = [];
 
-  saveAllCharacters();
+  try { saveAllCharacters(); }
+  catch (err) { alert('分支已切换，但本地保存失败。请先导出全库。' + safeError(err)); }
   renderMessages(false);
+  document.getElementById('msg-block-' + userMsgIndex)?.scrollIntoView?.({block:'nearest'});
 }
 
 function deleteCurrentBranch(userMsgIndex) {
@@ -1631,8 +1782,9 @@ function deleteCurrentBranch(userMsgIndex) {
 
     c.messages = [
       ...c.messages.slice(0, userMsgIndex + 1),
-      ...JSON.parse(JSON.stringify(remainingBranch.tailMessages || []))
+      ...(remainingBranch.tailMessages || [])
     ];
+    remainingBranch.tailMessages = [];
     saveAllCharacters();
     renderMessages(false);
   } else {
@@ -1706,34 +1858,13 @@ function renderMessages(scrollToBottom = true, notice = '') {
     block.id = `msg-block-${index}`;
 
     if (isChar) {
-      const parentUserIdx = index - 1;
-      const parentUserMsg = parentUserIdx >= 0 && c.messages[parentUserIdx]?.role === 'user' ? c.messages[parentUserIdx] : null;
-      const totalBranches = (parentUserMsg && Array.isArray(parentUserMsg.branches)) ? parentUserMsg.branches.length : 1;
-      const currentBranch = parentUserMsg ? ((parentUserMsg.branchIndex || 0) + 1) : 1;
-
-      const bottomBranchBarHTML = (parentUserMsg && totalBranches > 1) ? `
-        <div class="mt-4 pt-2.5 flex items-center justify-between text-xs select-none" style="border-top: 1px dashed var(--border-subtle); color: var(--text-secondary);">
-          <div class="flex items-center gap-1.5">
-            <button onclick="switchUserBranch(${parentUserIdx}, -1)" ${currentBranch <= 1 ? 'disabled' : ''} 
-              class="px-2 py-0.5 rounded hover:opacity-80 disabled:opacity-30" style="background-color: var(--bg-card); border: 1px solid var(--border-subtle);">‹</button>
-            <span class="font-mono text-[11px] px-1.5" style="color: var(--accent);">平行分支 ${currentBranch} / ${totalBranches}</span>
-            <button onclick="switchUserBranch(${parentUserIdx}, 1)" ${currentBranch >= totalBranches ? 'disabled' : ''} 
-              class="px-2 py-0.5 rounded hover:opacity-80 disabled:opacity-30" style="background-color: var(--bg-card); border: 1px solid var(--border-subtle);">›</button>
-          </div>
-          <div class="flex items-center gap-3">
-            <button onclick="startBranchEdit(${parentUserIdx})" class="hover:underline" style="color: var(--accent);">✍️ 再探新分支</button>
-            <button onclick="deleteCurrentBranch(${parentUserIdx})" class="hover:underline" style="color: var(--text-secondary);">删除此分支</button>
-          </div>
-        </div>
-      ` : '';
-
       block.className = "py-2 transition";
       const legacy = isLegacyFailure(msg);
       block.innerHTML = `
         <div id="msg-text-${index}" class="${legacy ? 'request-note' : 'story-paragraph text-[17.5px]'}">
           ${legacy ? '旧版记录的生成错误，本轮未计入剧情。' : formatStoryHTML(msg.content)}
         </div>
-        ${bottomBranchBarHTML}
+        ${!legacy && state.editingIndex !== index-1 ? branchControls(c.messages[index-1],index-1,true) : ''}
       `;
     } else {
       if (state.editingIndex === index) {
@@ -1768,6 +1899,7 @@ function renderMessages(scrollToBottom = true, notice = '') {
           <button onclick="startBranchEdit(${index})" class="hover:underline" style="color: var(--accent);">✍️ 修改并探索新分支</button>
           <button onclick="deleteCurrentBranch(${index})" class="hover:underline" style="color: var(--text-secondary);">删除</button>
         </div>
+        ${branchControls(msg, index)}
       `;
     }
 
@@ -1777,6 +1909,24 @@ function renderMessages(scrollToBottom = true, notice = '') {
   const last = c.messages.at(-1);
   const retry = state.editingIndex === null && !state.isGenerating && (last?.role === 'user' || (isLegacyFailure(last) && c.messages.at(-2)?.role === 'user'));
   if (notice || retry) appendStatus(stream, notice || '上一轮还没有生成完整回复。', retry);
+  if (last?.role === 'assistant' && last.interrupted && !state.isGenerating && state.editingIndex === null) {
+    const card = document.createElement('div');
+    card.className = 'request-note';
+    card.setAttribute('role', 'status');
+    card.textContent = finishProblem(last.interrupted) + '（' + last.interrupted + '）已保留上文。续写会另发一次请求，按当前模型计费。';
+    const resume = document.createElement('button');
+    resume.textContent = '从断点续写';
+    resume.className = 'continue-btn';
+    resume.addEventListener('click', () => sendMessage('continue'));
+    const keep = document.createElement('button');
+    keep.textContent = '到这里结束';
+    keep.className = 'keep-btn';
+    keep.addEventListener('click', () => acceptPartial(c, last));
+    card.appendChild(document.createElement('br'));
+    card.appendChild(resume);
+    card.appendChild(keep);
+    stream.appendChild(card);
+  }
   if (scrollToBottom) {
     const container = document.getElementById('chat-container');
     container.scrollTop = container.scrollHeight;
@@ -1792,6 +1942,7 @@ function onModelSelectChange() {
   const custom = document.getElementById('api-model-select').value === 'custom';
   document.getElementById('api-model-custom').classList.toggle('hidden', !custom);
   const model = getCurrentModel();
+  showBudget();
   const ds = isDeepSeekModel(model);
   document.getElementById('ds-options').classList.toggle('hidden', !ds);
   const thinking = ds && document.getElementById('ds-thinking').value === 'enabled';
@@ -1837,6 +1988,13 @@ async function fetchAvailableModels(silent = false) {
         {headers: ds ? {Authorization: 'Bearer ' + key} : {'x-goog-api-key': key}});
       if (!response.ok) throw new Error('HTTP ' + response.status);
       const payload = await response.json();
+      if (!ds && scan === scanNumber && Array.isArray(payload.models)) {
+        for (const m of payload.models) {
+          if (typeof m.name === 'string' && Number.isInteger(m.outputTokenLimit) && m.outputTokenLimit > 0) {
+            modelOutputLimits.set(cleanModelName(m.name), m.outputTokenLimit);
+          }
+        }
+      }
       const ids = ds ? payload.data.map(m => m.id).filter(id => /^deepseek-/.test(id)) :
         payload.models.filter(m => m.supportedGenerationMethods?.includes('generateContent'))
           .map(m => cleanModelName(m.name)).filter(id => id.startsWith('gemini-') && !/image|tts|embedding|robotics|live-|audio|computer-use/.test(id));
@@ -1900,9 +2058,13 @@ function storyHistory(messages) {
 }
 
 function buildStoryRequest(c, input) {
-  const history = storyHistory(c.messages).slice(-(SLIDING_WINDOW_MESSAGES - 1));
+  const windowSize = historyWindow();
+  const history = storyHistory(c.messages).slice(-(windowSize - 1));
   const messages = history.map(m => ({role:m.role, content:m.content}));
-  messages.push({role:'user', content: input});
+  const finalUserInput = state.mode === 'nsfw'
+    ? `${input}\n\n[本轮写作档位校准：\n${c.nsfwLock || DEFAULT_NSFW_LOCK}]`
+    : input;
+  messages.push({role:'user', content: finalUserInput});
   const lore = getTriggeredLoreEntries(messages);
   function setting(text) {
     if (c.narration === 'custom' || !text) return text;
@@ -1912,7 +2074,7 @@ function buildStoryRequest(c, input) {
   const blocks = [setting(c.systemPrompt)];
   if (lore.length) blocks.push('【与本轮有关的世界观】\n' + lore.map(t => t.content).join('\n\n'));
   const scene = c.messages.find(m => m.isContext);
-  if (scene && history.length < SLIDING_WINDOW_MESSAGES - 1) blocks.push('【上文断点，仅作背景，原发言人未指定】\n' + scene.content);
+  if (scene && history.length < windowSize - 1) blocks.push('【上文断点，仅作背景，原发言人未指定】\n' + scene.content);
   // Gemini 的历史从用户轮开始。最前面的开场或落单回复作为上文保留。
   if (messages[0]?.role === 'assistant') blocks.push('【前情原文，供续写参考】\n' + messages.shift().content);
   blocks.push(setting(c.depthLock || DEFAULT_DAILY_LOCK));
@@ -1937,63 +2099,159 @@ function retryFailedTurn() {
   if (c.messages.at(-1)?.role === 'user') return sendMessage(true);
 }
 
+let activeStory = null;
+const CONTINUE_STORY = '上一条正文因长度或手动暂停而中断。请从末尾接着写完原来这一轮。如停在半句话中，直接补完；如上一句完整，另起一段。只给新增正文，不复述前文，不加标题，不说明续写，不另开情节。';
+
+function stopStory() {
+  activeStory?.controller.abort();
+}
+
+// 即使连接迟迟没有首个数据包，也要能立即停止等待并恢复分支导航。
+function streamStory(payload, task) {
+  const signal = task.controller.signal;
+  return new Promise((resolve, reject) => {
+    const stop = () => {
+      if (task.preview.trim()) resolve({text:task.preview, interrupted:'manual_stop'});
+      else reject(new Error('已停止生成，未收到新的正文。'));
+    };
+    if (signal.aborted) return stop();
+    signal.addEventListener('abort', stop, {once:true});
+    requestModel({...payload, signal, story:true, stream:true}).then(resolve,reject)
+      .finally(() => signal.removeEventListener('abort', stop));
+  });
+}
+
+// 只移除两次生成交界处完全相同的长片段，不改写已保存的正文。
+function mergeStory(prefix, addition) {
+  if (!prefix) return addition.trimStart();
+  const incoming = addition.trimStart();
+  if (incoming.startsWith(prefix) && prefix.length >= 12) return prefix + incoming.slice(prefix.length);
+  for (let size = Math.min(512,prefix.length,incoming.length); size >= 12; size--) {
+    if (prefix.endsWith(incoming.slice(0,size))) return prefix + incoming.slice(size);
+  }
+  if (/[。！？…!?.”」』）]$/u.test(prefix) && !/^\s*\n/.test(addition) && !/^[，。！？、；：”’」』）]/u.test(incoming)) {
+    return prefix + '\n' + incoming;
+  }
+  return prefix + addition;
+}
+
+function recordEnding(c, reply, opening) {
+  delete reply.interrupted;
+  if (opening) c.initialMessages = [JSON.parse(JSON.stringify(reply))];
+  else c.roundsSinceLastEvo = (c.roundsSinceLastEvo || 0) + 1;
+}
+
+function acceptPartial(c, reply) {
+  if (state.isGenerating || c !== curChar() || c.messages.at(-1) !== reply || !reply.interrupted) return;
+  const opening = c.messages.length === 1;
+  recordEnding(c, reply, opening);
+  try {
+    saveAllCharacters();
+    updateEvoCounterUI();
+    renderMessages(true);
+    if (!opening && c.roundsSinceLastEvo >= SILENT_EVO_INTERVAL) triggerSilentEvolution(false);
+  } catch (err) {
+    renderMessages(true, '本地保存失败，请先导出全库。' + safeError(err));
+  }
+}
+
 async function sendMessage(isBranchTrigger = false) {
   if (state.isGenerating) return;
   const c = curChar();
-  const opening = isBranchTrigger === 'opening';
+  const last = c.messages.at(-1);
+  const resuming = isBranchTrigger === 'continue';
+  if (resuming && !(last?.role === 'assistant' && last.interrupted)) return;
+  const opening = isBranchTrigger === 'opening' || (resuming && c.messages.length === 1);
   const inputEl = document.getElementById('user-input');
-  const text = opening ? '请根据当前设定和背景直接开始第一幕。' :
-    (isBranchTrigger ? c.messages.at(-1)?.content : inputEl.value.trim());
+  const text = resuming ? CONTINUE_STORY : opening ? '请根据当前设定和背景直接开始第一幕。' :
+    (isBranchTrigger ? last?.content : inputEl.value.trim());
   if (!text || !checkChatConfig()) return;
-  if (isBranchTrigger === true && c.messages.at(-1)?.role !== 'user') return;
+  if (isBranchTrigger === true && last?.role !== 'user') return;
   const model = state.apiModel;
   if (!isBranchTrigger) {
+    // 明确发起下一轮时保留上文，将未完成回复按一轮计算。
+    if (last?.role === 'assistant' && last.interrupted) recordEnding(c, last, c.messages.length === 1);
     c.messages.push({role:'user', content:text});
     inputEl.value = '';
     inputEl.style.height = 'auto';
   }
-  const user = opening ? null : c.messages.at(-1);
+  const anchor = c.messages.at(-1);
+  const prefix = resuming ? last.content : '';
+  const task = {controller:new AbortController(), preview:'', switchAfter:null};
+  activeStory = task;
   state.editingIndex = null;
   state.isGenerating = true;
   const sendBtn = document.getElementById('send-btn');
+  const stopBtn = document.getElementById('stop-generation');
   sendBtn.disabled = true;
+  stopBtn.hidden = false;
   let finished = false, notice = '';
   try {
     saveAllCharacters();
     renderMessages(true);
     const stream = document.getElementById('reading-stream');
-    if (opening) stream.innerHTML = '';
+    if (opening && !resuming) stream.innerHTML = '';
     const pending = document.createElement('div');
     pending.className = 'story-paragraph text-[17.5px] py-2';
     pending.textContent = '正在等 ' + model + ' 回复…';
     stream.appendChild(pending);
     const container = document.getElementById('chat-container');
-    const answer = await requestModel({
-      ...buildStoryRequest(c, text), temperature: state.apiTemp, stream: true,
-      onThinking() { pending.textContent = '正在思考…'; },
+    container.scrollTop = container.scrollHeight;
+    // 收到多个分块时，每帧只排版一次。停止生成仍可保留最新片段。
+    let framePending = false;
+    function paintPreview() {
+      framePending = false;
+      if (activeStory !== task || task.controller.signal.aborted) return;
+      pending.innerHTML = formatStoryHTML(task.preview);
+      container.scrollTop = container.scrollHeight;
+    }
+    const answer = await streamStory({
+      ...buildStoryRequest(c, text), temperature: state.apiTemp,
+      onThinking() { if (activeStory === task) pending.textContent = '正在思考…'; },
       onText(full) {
-        pending.innerHTML = formatStoryHTML(full);
-        container.scrollTop = container.scrollHeight;
+        if (activeStory !== task || task.controller.signal.aborted) return;
+        task.preview = full;
+        if (!framePending) {
+          framePending = true;
+          if (typeof requestAnimationFrame === 'function') requestAnimationFrame(paintPreview);
+          else paintPreview();
+        }
       }
-    });
-    if (c !== curChar() || (user && c.messages.at(-1) !== user)) throw new Error('对话已更改，回复未写入。');
-    c.messages.push({role:'assistant', content:answer.text});
-    if (opening) c.initialMessages = JSON.parse(JSON.stringify(c.messages));
-    else c.roundsSinceLastEvo = (c.roundsSinceLastEvo || 0) + 1;
+    }, task);
+    if (c !== curChar() || c.messages.at(-1) !== anchor || activeStory !== task) {
+      throw new Error('对话已更改，回复未写入。');
+    }
+    const combined = mergeStory(prefix, answer.text);
+    if (!combined.trim() || (resuming && combined.trim() === prefix.trim())) {
+      throw new Error('没有收到新的正文，已保留原来的断点。');
+    }
+    const reply = resuming ? last : {role:'assistant'};
+    reply.content = combined;
+    if (!resuming) c.messages.push(reply);
+    if (answer.interrupted) {
+      reply.interrupted = answer.interrupted;
+      if (opening) c.initialMessages = [JSON.parse(JSON.stringify(reply))];
+    } else recordEnding(c, reply, opening);
     finished = true;
     saveAllCharacters();
     updateEvoCounterUI();
-    if (!opening && c.roundsSinceLastEvo >= SILENT_EVO_INTERVAL) triggerSilentEvolution(false);
+    if (!opening && !answer.interrupted && c.roundsSinceLastEvo >= SILENT_EVO_INTERVAL) triggerSilentEvolution(false);
   } catch (err) {
-    notice = (finished ? '已收到回复，但保存失败 · ' : model + ' · ') + safeError(err);
+    notice = (finished ? '已收到回复，但保存失败，请先导出全库。' : model + ' · ') + safeError(err);
   } finally {
-    state.isGenerating = false;
-    sendBtn.disabled = false;
-    renderMessages(true, notice);
-    lucide.createIcons();
+    if (activeStory === task) {
+      activeStory = null;
+      state.isGenerating = false;
+      sendBtn.disabled = false;
+      stopBtn.hidden = true;
+      renderMessages(true, notice);
+      lucide.createIcons();
+      if (task.switchAfter && c === curChar()) {
+        switchUserBranch(task.switchAfter.userMsgIndex, task.switchAfter.dir);
+      }
+    }
   }
 }
-
 
 // ==================== 10. 辅助与存档导入导出 ====================
 function handleKeydown(e) {
@@ -2059,7 +2317,7 @@ function saveLocks() {
 
 function makeBackup() {
   return {
-    version: "6.6",
+    version: "6.7",
     updatedAt: new Date().toLocaleString(),
     apiModel: state.apiModel,
     dsThinking: state.dsThinking,
